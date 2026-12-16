@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>푸드코트 만족도 관리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: 업무용 운영 도구 — 차분하고 빠르게 읽히는 무채색
+   IDEA: 주간 운영 리포트 한 장 — 숫자, 추이, 경고 메뉴 순서
+   PICTURE: 기간별 만족도 추이선 + 2.7 기준선
+   COLOUR and TYPE: 흰 바탕·먹색, 경고만 빨강 / Pretendard
+   LAYOUT: 상단 업로드·기간 선택 → 지표 → 추이 → 코너별 → 저평점 → 전체 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#151617,#ececee);--sub:light-dark(#6b6e73,#9a9ca1);--line:light-dark(#e6e7e9,#2a2c30);--soft:light-dark(#f5f6f7,#1a1b1e);--red:light-dark(#d4312b,#ff6b63);--redbg:light-dark(#fdecea,#3a1c1b);--up:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.wrap{max-width:1160px;margin:0 auto;padding:20px max(4vw,14px) 48px}
+h1{font-size:24px;line-height:1.2;margin:0}h2{font-size:16px;margin:0 0 10px}
+.muted{color:var(--sub);font-size:13px}
+button,select{font:inherit;color:inherit}
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
+.low{color:var(--red);font-weight:700}
+.scroll{overflow-x:auto}
+.authwrap{min-height:100vh;display:grid;place-items:center;padding:24px 14px;background:var(--soft)}
+.authbox{width:min(420px,100%);background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:28px 24px;box-shadow:0 12px 40px rgba(0,0,0,.06)}
+.authbox h1{font-size:22px}.authbox .lead{color:var(--sub);font-size:14px;margin:6px 0 20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:18px}
+.tabs button{min-height:42px;border:0;background:none;cursor:pointer;font-weight:600;color:var(--sub)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.fld{display:block;margin-bottom:12px}.fld span{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.fld input,.fld select,.fld textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+.fld textarea{min-height:64px;padding:10px 12px;resize:vertical}
+.wide{width:100%;min-height:46px;font-weight:700}
+.amsg{min-height:20px;font-size:13px;margin-top:10px}.amsg.err{color:var(--red)}.amsg.ok{color:var(--up)}
+.wait{text-align:center;padding:10px 0}.wait .ic{font-size:40px;line-height:1;margin-bottom:10px}
+.demo{margin-top:18px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:12px}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.who .nm{font-weight:700}
+.role{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.role.owner{background:var(--ink);color:var(--bg);border-color:var(--ink)}.role.admin{border-color:var(--ink)}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;margin-left:4px}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.btn.ok{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+#app.enter{animation:pgIn .35s ease-out}@keyframes pgIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--sub);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="authwrap" id="auth" hidden>
+  <div class="authbox">
+    <h1>푸드코트 만족도 관리</h1>
+    <p class="lead" id="alead">이름과 비밀번호로 로그인하거나 참여를 요청하세요.</p>
+
+    <form id="fSetup" hidden>
+      <p class="muted" style="margin-top:-8px">처음 실행이에요. 이 페이지를 관리할 <b>소유자 계정</b>을 만드세요.</p>
+      <label class="fld"><span>이름</span><input id="suName" autocomplete="username" required maxlength="20"></label>
+      <label class="fld"><span>비밀번호 (4자 이상)</span><input id="suPw" type="password" autocomplete="new-password" required minlength="4"></label>
+      <label class="fld"><span>비밀번호 확인</span><input id="suPw2" type="password" autocomplete="new-password" required minlength="4"></label>
+      <button class="btn pri wide" type="submit">소유자 계정 만들기</button>
+    </form>
+
+    <div id="fAuth" hidden>
+      <div class="tabs" role="tablist"><button type="button" role="tab" data-t="login" aria-selected="true">로그인</button><button type="button" role="tab" data-t="join" aria-selected="false">참여 요청</button></div>
+      <form id="fLogin">
+        <label class="fld"><span>아이디(이름)</span><input id="liName" autocomplete="username" required maxlength="20"></label>
+        <label class="fld"><span>비밀번호</span><input id="liPw" type="password" autocomplete="current-password" required></label>
+        <button class="btn pri wide" type="submit">로그인</button>
+      </form>
+      <form id="fJoin" hidden>
+        <label class="fld"><span>아이디(이름)</span><input id="jName" autocomplete="username" required maxlength="20"></label>
+        <label class="fld"><span>비밀번호 (4자 이상)</span><input id="jPw" type="password" autocomplete="new-password" required minlength="4"></label>
+        <label class="fld"><span>비밀번호 확인</span><input id="jPw2" type="password" autocomplete="new-password" required minlength="4"></label>
+        <label class="fld"><span>희망 권한</span><select id="jRole"><option value="viewer">뷰어 (조회만)</option><option value="editor">편집자 (엑셀 업로드)</option></select></label>
+        <label class="fld"><span>소속 / 요청 메모 (선택)</span><textarea id="jMemo" maxlength="100" placeholder="예: 복지인프라팀, 주간 만족도 확인용"></textarea></label>
+        <p class="muted" style="margin:-4px 0 12px">입력한 아이디와 비밀번호는 소유자가 회원 관리에서 확인할 수 있어요. 다른 곳에서 쓰는 비밀번호는 피해 주세요.</p>
+        <button class="btn pri wide" type="submit">소유자에게 참여 요청 보내기</button>
+      </form>
+    </div>
+
+    <div id="fWait" class="wait" hidden>
+      <div class="ic" id="wIc">⏳</div>
+      <h2 id="wTitle">승인 대기 중</h2>
+      <p class="muted" id="wText">소유자 또는 관리자가 요청을 수락하면 자동으로 입장해요.</p>
+      <button class="btn" type="button" id="wBack">처음 화면으로</button>
+    </div>
+
+    <div class="amsg" id="amsgA" role="status"></div>
+    <div class="demo" id="demoNote">계정과 데이터는 Firebase에 저장돼서 어느 PC에서 접속해도 같은 내용을 봐요. 브라우저 탭을 닫으면 자동으로 로그아웃돼요.</div>
+  </div>
+</div>
+
+<div id="app" hidden>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.drop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.drop.on{border-color:var(--ink);background:var(--soft)}
+.drop .msg{flex:1 1 220px;font-size:14px}
+.msg.err{color:var(--red)}
+</style>
+<header class="top">
+  <div><h1>푸드코트 만족도</h1><div class="muted" id="range">데이터를 불러오는 중…</div></div>
+  <div class="who"><span class="nm" id="meName"></span><span class="role" id="meRole"></span><button class="btn sm" type="button" id="goVoc" hidden>고객의 소리</button><button class="btn sm" type="button" id="goMembers" hidden>회원 관리<span class="badge" id="pendCnt" hidden>0</span></button><button class="btn sm" type="button" id="logout">로그아웃</button></div>
+</header>
+<div id="dash">
+<div class="drop" id="drop">
+  <button class="btn pri" id="pick" type="button">엑셀 업로드</button>
+  <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
+  <div class="msg" id="msg">코너별현황 엑셀을 끌어다 놓거나 선택하세요. 이미 있는 날짜가 들어 있으면 기존 데이터를 자동으로 지우고 새 파일로 교체해요.</div>
+</div>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:40px;padding:0 16px;border:0;background:none;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.per{display:inline-flex;align-items:center;gap:4px}
+.per .btn{width:40px;padding:0}
+.per{position:relative}
+.plab{min-height:40px;min-width:190px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:700;cursor:pointer}
+.plab::after{content:" ▾";color:var(--sub);font-weight:400}
+.cal{position:absolute;top:46px;left:0;z-index:5;width:min(330px,92vw);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:12px}
+.cal[hidden]{display:none}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.calh b{font-size:15px}
+.calh button{width:36px;height:36px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:18px}.calh button:hover{background:var(--soft)}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.calg .w{font-size:11px;color:var(--sub);text-align:center;padding:2px 0}
+.calg .w:first-child{color:var(--red)}
+.cd{height:44px;border:0;border-radius:8px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;color:var(--sub);padding:0}
+button.cd{color:var(--ink);font-weight:600;cursor:pointer}button.cd:hover{background:var(--soft)}
+.cd small{font-size:10px;font-weight:500;color:var(--sub);line-height:1.1}.cd small.low{color:var(--red);font-weight:700}
+.cd.sel{background:var(--ink);color:var(--bg)}.cd.sel small{color:var(--bg)}.cd.sel small.low{color:#ffb4ae}
+.calf{margin-top:8px;font-size:12px;color:var(--sub)}
+select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:15px}
+</style>
+<div class="bar" id="bar">
+  <div class="seg" id="gran"><button data-g="day" aria-pressed="false">일</button><button data-g="week" aria-pressed="true">주</button><button data-g="month" aria-pressed="false">월</button></div>
+  <div class="per"><button class="btn" id="prev" aria-label="이전 기간">‹</button><button class="plab" id="plabel" type="button" aria-haspopup="dialog" aria-expanded="false">—</button><div class="cal" id="cal" hidden role="dialog" aria-label="날짜 선택"></div><button class="btn" id="next" aria-label="다음 기간">›</button></div>
+  <select id="fb" aria-label="건물"><option value="">전체 건물</option></select>
+  <select id="fm" aria-label="끼니"><option value="">전체 끼니</option><option>조식</option><option>중식</option><option>석식</option></select>
+</div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:14px}
+.kpi .v{font-size:clamp(26px,4vw,34px);font-weight:700;line-height:1.1;margin-top:4px}
+.kpi .d{font-size:13px;margin-top:4px;color:var(--sub)}
+.kpi.alert{border-color:var(--red);background:var(--redbg)}.kpi.alert .v{color:var(--red)}
+.up{color:var(--up)}.dn{color:var(--red)}
+</style>
+<section class="kpis" id="kpis"></section>
+
+<style>
+.fig{position:relative;height:260px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:6px;white-space:nowrap;display:none;z-index:2}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px;margin:14px 0}
+</style>
+<section class="card" id="trend">
+  <h2>만족도 추이 <span class="muted" id="tsub"></span></h2>
+  <div class="fig" id="fig"><svg id="svg"></svg><div class="tip" id="tip"></div></div>
+</section>
+
+<style>
+.imp{margin:14px 0}.isum{margin:0 0 12px;font-size:15px}
+.icols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.icol h3{font-size:14px;margin:0 0 6px}.icol h3.dn{color:var(--red)}.icol h3.up{color:var(--up)}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 34% 62px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.irow .nm{font-weight:600;overflow-wrap:anywhere}.irow .sb{font-size:12px;color:var(--sub)}
+.track{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:5px}
+.irow .val{text-align:right;font-weight:700;white-space:nowrap}
+</style>
+<section class="card imp" id="impact">
+  <h2>메뉴 영향 분석 <span class="muted">그 메뉴를 빼고 계산하면 기간 평균이 얼마나 달라지는지</span></h2>
+  <p class="isum" id="isum"></p>
+  <div class="icols"><div class="icol" id="ineg"></div><div class="icol" id="ipos"></div></div>
+</section>
+
+<div class="grid2">
+  <section class="card" id="corners"><h2>코너별 평균</h2><div class="scroll" id="ctab"></div></section>
+  <section class="card" id="lows"><h2>저평점 메뉴 <span class="muted">평균 2.7점 이하</span></h2><div class="scroll" id="ltab"></div></section>
+</div>
+
+<style>
+details.card summary{cursor:pointer;font-weight:700;min-height:28px}
+tr.lowrow td{background:var(--redbg)}
+.lt{table-layout:fixed;font-size:13px}.lt th,.lt td{padding:7px 6px}
+.lt th:nth-child(1){width:72px}.lt th:nth-child(3){width:48px}.lt th:nth-child(4){width:44px}.lt th:nth-child(5){width:74px}
+.lt td.mn{white-space:normal;overflow-wrap:anywhere}.few{display:inline-block;font-size:11px;font-weight:600;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:0 6px;white-space:nowrap}.lt .sb{font-size:11px;color:var(--sub);font-weight:400}
+@media(max-width:600px){.lt{table-layout:auto}}
+</style>
+<details class="card" id="all"><summary>선택 기간 전체 메뉴 <span class="muted" id="acount"></span></summary><div class="scroll" style="margin-top:10px" id="atab"></div></details>
+
+<style>
+.adm{margin-top:14px;border-color:var(--ink)}
+.adm .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.btn.danger{border-color:var(--red);color:var(--red)}.btn.danger.ask{background:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.adm input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink)}
+.adm td,.adm th{padding:7px 8px}.adm tr.on td{background:var(--soft)}
+.role{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+</style>
+
+
+<section class="card adm" id="admin" hidden>
+  <h2>데이터 관리 <span class="muted">소유자·관리자에게만 보여요 · 업로드할 때마다 날짜별로 누적되고, 같은 날짜는 새 파일로 교체돼요</span></h2>
+  <div class="tools">
+    <button class="btn" id="selCur" type="button">보고 있는 기간 선택</button>
+    <button class="btn" id="selNone" type="button">선택 해제</button>
+    <button class="btn danger" id="delSel" type="button" disabled>선택 삭제</button>
+    <span class="muted" id="amsg"></span>
+  </div>
+  <div class="scroll" id="atable"></div>
+</section>
+
+<p class="muted" style="margin-top:16px">3점 척도: G(만족)=3, N(보통)=2, B(불만)=1. 평균 만족도(응답 기준) = 기간 내 모든 응답의 (G×3 + N×2 + B×1) ÷ 전체 응답 수 — 한 사람당 한 표. 메뉴 단순 평균 = 메뉴별 평균을 응답 수와 관계없이 같은 비중으로 평균 — 기존 엑셀 방식과 비교용. 메뉴 영향 = 기간 평균 − 그 메뉴를 뺀 평균 (응답이 많고 점수가 낮을수록 크게 나와요). 응답이 0건인 메뉴(테이크아웃 등)는 평균에서 제외해요. 주는 월요일 시작 기준이에요.</p>
+</div>
+<div id="vpage" hidden>
+<style>
+.vdrop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px}
+.vdrop.on{border-color:var(--ink);background:var(--soft)}
+.vdrop .msg{flex:1 1 240px;font-size:14px}
+.draft{border:1px solid var(--ink);border-radius:12px;padding:14px;margin-top:12px}
+.draft h3{font-size:15px;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dhead{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.dhead label{font-size:12px;color:var(--sub);display:flex;flex-direction:column;gap:4px}
+.dhead input,.dhead select,.ditem input,.ditem select,.ditem textarea,.vedit input,.vedit select,.vedit textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:38px}
+.ditem,.vedit{display:grid;grid-template-columns:minmax(0,2fr) 90px minmax(0,1.4fr) 70px;gap:8px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.ditem textarea,.vedit textarea{width:100%;min-height:58px;resize:vertical}
+.ditem input,.ditem select,.vedit input,.vedit select{width:100%}
+.ditem .full textarea,.vedit .full textarea{min-height:44px}
+.ditem .full,.vedit .full{grid-column:1/-1}
+.ditem .rm{justify-self:end}
+.lbl{font-size:11px;color:var(--sub);display:block;margin-bottom:2px}
+.vtools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.vbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.vbar input[type=search]{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:inherit;font-size:15px;background:var(--bg);color:var(--ink);flex:1 1 160px}
+.vbar input[type=date]{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;background:var(--bg);color:var(--ink)}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+.vday{margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.vhead{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border:0;background:none;cursor:pointer;text-align:left;font:inherit;color:inherit;min-height:48px}
+.vhead:hover{background:var(--soft)}.vhead .dt{font-size:16px;font-weight:700}
+.vhead .car{display:inline-block;width:18px;color:var(--sub);transition:transform .15s}.vday.open .vhead .car{transform:rotate(90deg)}
+.vsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--sub)}
+.vbody{padding:0 12px 4px}.vday:not(.open) .vbody{display:none}
+.vday.empty .vhead{cursor:default}.vday.empty .dt{color:var(--sub)}
+.vall{display:flex;gap:6px;justify-content:flex-end;margin:0 0 8px}
+.vcard{border:1px solid var(--line);border-left:4px solid var(--sub);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--bg)}
+.vcard.t-칭찬{border-left-color:var(--up)}.vcard.t-불만{border-left-color:var(--red)}.vcard.t-건의{border-left-color:#2f6fdb}
+.vmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--sub);margin-bottom:4px}
+.tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.tag.t-칭찬{color:var(--up);border-color:var(--up)}.tag.t-불만{color:var(--red);border-color:var(--red)}.tag.t-건의{color:#2f6fdb;border-color:#2f6fdb}
+.tag.st-no{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.vtext{font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.vreply{margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--soft);font-size:14px;color:#2f6fdb;overflow-wrap:anywhere}
+.vreply b{color:var(--sub);font-weight:600;margin-right:4px}
+.vacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+@media(max-width:600px){.ditem,.vedit{grid-template-columns:1fr 1fr}.ditem textarea,.vedit textarea{grid-column:1/-1}}
+</style>
+<div class="mnav"><h2>고객의 소리</h2><button class="btn" type="button" id="vBack">← 대시보드로 돌아가기</button></div>
+<section class="card" id="vUp">
+  <div class="vdrop" id="vDrop">
+    <button class="btn pri" type="button" id="vPick">VOC 카드 사진 올리기</button>
+    <input type="file" id="vFile" accept="image/*" multiple hidden>
+    <button class="btn sm" type="button" id="vDiag" hidden>AI 연결 점검</button>
+    <div class="msg" id="vMsg">휴대폰으로 찍은 VOC 카드 사진을 올리면 AI가 손글씨를 읽어 정리해요. 저장하기 전에 내용을 확인하고 고칠 수 있어요.</div>
+  </div>
+  <div id="vReview"></div>
+</section>
+<div class="vbar">
+  <div class="per"><button class="btn" id="vPrev" aria-label="이전 주">‹</button><b id="vWeekLbl" style="min-width:190px;text-align:center">—</b><button class="btn" id="vNext" aria-label="다음 주">›</button></div>
+  <input type="date" id="vDate" aria-label="날짜로 이동" title="날짜를 고르면 그 주로 이동해요">
+  <select id="vType" aria-label="유형"><option value="">전체 유형</option><option>칭찬</option><option>불만</option><option>건의</option><option>기타</option></select>
+  <select id="vMeal" aria-label="끼니"><option value="">전체 끼니</option><option>조식</option><option>중식</option><option>석식</option></select>
+  <input type="search" id="vQ" placeholder="내용·메뉴 검색">
+  <label class="chk"><input type="checkbox" id="vNo"> 미답변만</label>
+</div>
+<section class="kpis" id="vKpi"></section>
+<div class="vall"><button class="btn sm" type="button" id="vOpenAll">모두 펼치기</button><button class="btn sm" type="button" id="vCloseAll">모두 접기</button></div>
+<section id="vList"></section>
+<p class="muted">요일별로 저장돼요. 이용자 의견 옆의 공감 수는 "↳222", "↳333"처럼 같은 의견에 동의한 표시를 센 거예요. 운영사 답변이 있으면 '답변 완료', 없으면 '미답변'으로 표시돼요.</p>
+</div>
+<div id="mpage" hidden>
+<style>
+.mnav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.mnav h2{font-size:20px;margin:0}
+</style>
+<div class="mnav"><h2>회원 관리</h2><button class="btn" type="button" id="backDash">← 대시보드로 돌아가기</button></div>
+<style>
+.mem{border-color:var(--line)}
+.mem h3{font-size:14px;margin:14px 0 6px}
+.mem td,.mem th{padding:7px 8px;vertical-align:middle}
+.mem select{min-height:34px;font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.st-pending{color:var(--red);font-weight:700}.st-rejected{color:var(--sub)}.st-suspended{color:var(--red);font-weight:700}
+tr.susp td{background:var(--soft);color:var(--sub)}.pw{font-family:ui-monospace,Menlo,monospace;letter-spacing:.05em}
+</style>
+<section class="card mem" id="members">
+  <h2 class="muted" style="font-size:14px;font-weight:500" id="memSub"></h2>
+  <h3>참여 요청</h3><div class="scroll" id="reqTab"></div>
+  <h3>회원 목록</h3><div class="scroll" id="memTab"></div>
+  <p class="muted" style="margin:10px 0 0" id="memRule"></p>
+</section>
+</div>
+</div>
+</div>
+
+<!-- Firebase 설정값은 같은 폴더의 config.js 파일에 있어요. 이 파일(index.html)은 고칠 필요가 없어요. -->
+<script>window.__cfgErr='';window.__cfgMissing=false;window.addEventListener('error',e=>{if(!window.firebaseReadyFlag)window.__cfgErr=String(e.message||'')});</script>
+<script src="config.js" onerror="window.__cfgMissing=true"></script>
+<script>window.firebaseReadyFlag=true;</script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>if(typeof XLSX==='undefined')document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>')</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LIMIT=2.7, WD='일월화수목금토', MEALS=['조식','중식','석식'];
+const st={days:{},gran:'week',key:null,b:'',m:'',canWrite:false,me:null,sel:new Set()};
+
+// ---------- 날짜 / 기간 ----------
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const md=d=>(d.getMonth()+1)+'/'+d.getDate();
+function monday(s){const d=pd(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return fmt(d)}
+function isoWeek(s){const d=pd(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7)}
+const keyOf=(s,g)=>g==='day'?s:g==='week'?monday(s):s.slice(0,7);
+function label(k,g,short){
+  if(g==='day'){const d=pd(k);return md(d)+'('+WD[d.getDay()]+')'}
+  if(g==='week'){const a=pd(k),b=pd(k);b.setDate(b.getDate()+6);return short?md(a)+'~':md(a)+'~'+md(b)+' · '+isoWeek(k)+'주차'}
+  const[y,m]=k.split('-');return short?Number(m)+'월':y+'년 '+Number(m)+'월';
+}
+function normDate(v){
+  if(v instanceof Date)return fmt(v);
+  if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return fmt(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}
+  const m=String(v??'').trim().match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):null;
+}
+
+// ---------- 계산 ----------
+const num=v=>{const n=Number(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
+function agg(rows){let s=0,n=0;for(const r of rows){s+=r.G*3+r.N*2+r.B;n+=r.G+r.N+r.B}return{n,avg:n?s/n:null}}
+const r2=x=>Math.round(x*100)/100;
+const isLow=r=>{const n=r.G+r.N+r.B;return n>0&&r2((r.G*3+r.N*2+r.B)/n)<=LIMIT};
+const show=x=>x==null?'—':x.toFixed(2);
+function allRows(){const out=[];for(const d of Object.keys(st.days).sort())for(const r of st.days[d].rows||[])out.push({...r,date:d});return out}
+const filt=rows=>rows.filter(r=>(!st.b||r.bld===st.b)&&(!st.m||r.meal===st.m));
+
+// ---------- 엑셀 읽기 ----------
+const COLS={date:'날짜',bld:'건물',meal:'구분',corner:'코너',menu:'메인 메뉴',served:'배식',prep:'준비',G:'G',N:'N',B:'B'};
+function parseBook(buf){
+  const wb=XLSX.read(buf,{type:'array',cellDates:true});
+  const out={};let bad=0;
+  for(const name of wb.SheetNames){
+    const aoa=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});
+    const hi=aoa.findIndex(r=>r&&r.some(c=>String(c??'').trim()==='날짜')&&r.some(c=>String(c??'').trim()==='코너'));
+    if(hi<0)continue;
+    const h=aoa[hi].map(c=>String(c??'').trim()),ix={};
+    for(const k in COLS)ix[k]=h.indexOf(COLS[k]);
+    if(['G','N','B','menu'].some(k=>ix[k]<0))throw new Error('G/N/B 또는 메인 메뉴 열을 찾지 못했어요.');
+    for(const r of aoa.slice(hi+1)){
+      if(!r||r.every(c=>c==null||c===''))continue;
+      const date=normDate(r[ix.date]);if(!date){bad++;continue}
+      (out[date]=out[date]||[]).push({bld:String(r[ix.bld]??'').trim(),meal:String(r[ix.meal]??'').trim(),corner:String(r[ix.corner]??'').trim(),menu:String(r[ix.menu]??'').trim(),served:num(r[ix.served]),prep:num(r[ix.prep]),G:num(r[ix.G]),N:num(r[ix.N]),B:num(r[ix.B])});
+    }
+  }
+  if(!Object.keys(out).length)throw new Error('“날짜·코너” 머리글이 있는 시트를 찾지 못했어요.');
+  let dup=0;
+  for(const d in out){const m=new Map();for(const r of out[d]){const k=[r.bld,r.meal,r.corner,r.menu].join('|');if(m.has(k))dup++;m.set(k,r)}out[d]=[...m.values()]}
+  return{out,bad,dup};
+}
+function say(t,err){$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')}
+async function handle(files){
+  if(!st.canWrite)return;
+  if(typeof XLSX==='undefined'){say('엑셀 읽기 도구를 불러오지 못했어요. 새로고침 후 다시 시도하세요.',true);return}
+  let fresh=0,rows=0,last=null,dups=0;const replaced=new Set(),seen=new Set();
+  try{
+    for(const f of files){
+      say(f.name+' 읽는 중…');
+      const{out,bad,dup}=parseBook(await f.arrayBuffer());dups+=dup;
+      for(const date of Object.keys(out).sort()){
+        const body={date,rows:out[date],file:f.name,uploadedAt:new Date().toISOString(),by:st.me?st.me.id:null,byName:st.me?st.me.name:''};
+        if(st.days[date]||seen.has(date))replaced.add(date);else fresh++;
+        seen.add(date);last=date;
+        st.days[date]=body;
+      }
+      if(bad)say(bad+'개 행은 날짜를 읽지 못해 건너뛰었어요.',true);
+    }
+    for(const d of seen)rows+=st.days[d].rows.length;
+    try{await pushDays([...seen])}catch(err){say('저장 실패: '+fbErr(err),true);return}
+    st.key=keyOf(last,st.gran);
+    const rp=[...replaced].sort().map(d=>label(d,'day'));
+    say(`저장 완료 · ${seen.size}일치 ${rows}행 (새 날짜 ${fresh}일${rp.length?` · 중복 날짜 ${rp.length}일은 기존 데이터를 지우고 새 파일로 교체: ${rp.join(', ')}`:''}${dups?` · 파일 안 중복 행 ${dups}개 제거`:''})`);
+    render();
+  }catch(e){say('업로드 실패: '+(e.message||e),true)}
+}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{handle([...e.target.files]);e.target.value=''};
+const dz=$('drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>handle([...e.dataTransfer.files]));
+
+// ---------- 화면 ----------
+function keys(){return[...new Set(Object.keys(st.days).map(d=>keyOf(d,st.gran)))].sort()}
+function render(){
+  const all=allRows(),ks=keys();
+  const dates=Object.keys(st.days).sort();
+  $('range').textContent=dates.length?`${dates[0]} ~ ${dates.at(-1)} · ${dates.length}일치 저장됨`:'저장된 데이터가 없어요. 엑셀을 올려 시작하세요.';
+  const blds=[...new Set(all.map(r=>r.bld).filter(Boolean))];
+  const fb=$('fb');if(fb.options.length-1!==blds.length){fb.innerHTML='<option value="">전체 건물</option>'+blds.map(b=>`<option${b===st.b?' selected':''}>${esc(b)}</option>`).join('')}
+  if(!ks.includes(st.key))st.key=ks.at(-1)||null;
+  const i=ks.indexOf(st.key);
+  $('plabel').textContent=st.key?label(st.key,st.gran):'—';
+  $('prev').disabled=i<=0;$('next').disabled=i<0||i>=ks.length-1;
+  for(const b of $('gran').children)b.setAttribute('aria-pressed',b.dataset.g===st.gran);
+  const fr=filt(all),cur=fr.filter(r=>keyOf(r.date,st.gran)===st.key);
+  const prevRows=i>0?fr.filter(r=>keyOf(r.date,st.gran)===ks[i-1]):[];
+  const a=agg(cur),p=agg(prevRows),rated=cur.filter(r=>r.G+r.N+r.B>0),lows=cur.filter(isLow);
+  const simple=rated.length?rated.reduce((t,r)=>t+r2(agg([r]).avg),0)/rated.length:null;
+  let delta='이전 기간 없음';
+  if(a.avg!=null&&p.avg!=null){const d=a.avg-p.avg;delta=`이전 대비 <span class="${d>=0?'up':'dn'}">${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(2)}</span>`}
+  $('kpis').innerHTML=`
+    <div class="card kpi"><div class="muted">평균 만족도 <span title="응답한 사람 전체의 점수를 평균 (한 사람당 한 표)">· 응답 기준</span></div><div class="v">${show(a.avg)}</div><div class="d">${delta}</div><div class="d">메뉴 단순 평균 <b>${show(simple)}</b> <span title="메뉴별 평균을 응답 수와 관계없이 똑같은 비중으로 다시 평균">ⓘ</span></div></div>
+    <div class="card kpi"><div class="muted">응답 수</div><div class="v">${a.n.toLocaleString()}</div><div class="d">${p.n?'이전 '+p.n.toLocaleString()+'건':'&nbsp;'}</div></div>
+    <div class="card kpi"><div class="muted">평가된 메뉴</div><div class="v">${rated.length}</div><div class="d">전체 ${cur.length}개 중</div></div>
+    <div class="card kpi${lows.length?' alert':''}"><div class="muted">저평점 메뉴 (≤ ${LIMIT})</div><div class="v">${lows.length}</div><div class="d">${lows.length?'아래 목록 확인':'없음'}</div></div>`;
+  // 코너별
+  const corners=[...new Set(cur.filter(r=>r.G+r.N+r.B>0).map(r=>r.corner))].sort();
+  const meals=st.m?[st.m]:MEALS;
+  const cell=rs=>{const x=agg(rs).avg;return `<td class="n${x!=null&&r2(x)<=LIMIT?' low':''}">${show(x)}</td>`};
+  $('ctab').innerHTML=corners.length?`<table class="stack"><thead><tr><th>코너</th>${meals.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">전체</th><th class="n">응답</th></tr></thead><tbody>${corners.map(c=>{const rs=cur.filter(r=>r.corner===c);return `<tr><td>${esc(c)}</td>${meals.map(m=>cell(rs.filter(r=>r.meal===m))).join('')}${cell(rs)}<td class="n">${agg(rs).n}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">이 기간에 평가된 코너가 없어요.</p>';
+  // 저평점
+  const sorted=lows.slice().sort((x,y)=>agg([x]).avg-agg([y]).avg);
+  $('ltab').innerHTML=sorted.length?`<table class="stack lt"><thead><tr><th>날짜</th><th>메뉴</th><th class="n">평균</th><th class="n">응답</th><th class="n">G/N/B</th></tr></thead><tbody>${sorted.map(r=>`<tr class="lowrow"><td>${label(r.date,'day')}<div class="sb">${esc(r.meal)}</div></td><td class="mn">${esc(r.menu)}${r.G+r.N+r.B<5?' <span class="few" title="응답이 5건 미만이라 점수가 크게 흔들릴 수 있어요">응답 적음</span>':''}<div class="sb">${esc(r.corner)}</div></td><td class="n low">${show(agg([r]).avg)}</td><td class="n">${r.G+r.N+r.B}</td><td class="n">${r.G}/${r.N}/${r.B}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">이 기간에는 2.7점 이하 메뉴가 없어요.</p>';
+  // 영향 분석
+  renderImpact(cur);
+  // 전체
+  const mo=m=>MEALS.indexOf(m);
+  const list=cur.slice().sort((x,y)=>x.date.localeCompare(y.date)||mo(x.meal)-mo(y.meal)||x.corner.localeCompare(y.corner));
+  $('acount').textContent=list.length?list.length+'개':'';
+  $('atab').innerHTML=list.length?`<table class="stack"><thead><tr><th>날짜</th><th>건물</th><th>끼니</th><th>코너</th><th>메뉴</th><th class="n">배식</th><th class="n">소진율</th><th class="n">G/N/B</th><th class="n">평균</th></tr></thead><tbody>${list.map(r=>{const x=agg([r]).avg,lo=isLow(r);return `<tr${lo?' class="lowrow"':''}><td>${label(r.date,'day')}</td><td>${esc(r.bld)}</td><td>${esc(r.meal)}</td><td>${esc(r.corner)}</td><td style="white-space:normal;max-width:320px">${esc(r.menu)}</td><td class="n">${r.served}</td><td class="n">${r.prep?Math.round(r.served/r.prep*100)+'%':'—'}</td><td class="n">${r.G}/${r.N}/${r.B}</td><td class="n${lo?' low':''}">${show(x)}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">데이터 없음</p>';
+  renderAdmin();
+  st.series=ks.map(k=>({k,...agg(fr.filter(r=>keyOf(r.date,st.gran)===k))})).filter(s=>s.avg!=null);
+  $('tsub').textContent=`${{day:'일별',week:'주별',month:'월별'}[st.gran]} · 최근 ${Math.min(st.series.length,{day:30,week:16,month:12}[st.gran])}개`;
+  draw();drawCal();
+}
+
+// ---------- 영향 분석 ----------
+function renderImpact(cur){
+  let S=0,N=0;for(const r of cur){S+=r.G*3+r.N*2+r.B;N+=r.G+r.N+r.B}
+  const A=N?S/N:null;
+  const items=cur.filter(r=>r.G+r.N+r.B>0).map(r=>{const n=r.G+r.N+r.B,s=r.G*3+r.N*2+r.B;return{r,n,avg:s/n,imp:N-n>0?A-(S-s)/(N-n):0}});
+  const neg=items.filter(x=>x.imp<0).sort((a,b)=>a.imp-b.imp).slice(0,5);
+  const pos=items.filter(x=>x.imp>0).sort((a,b)=>b.imp-a.imp).slice(0,5);
+  const mx=Math.max(1e-9,...neg.map(x=>-x.imp),...pos.map(x=>x.imp));
+  const f=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(3);
+  const row=(x,c)=>`<div class="irow"><div><div class="nm">${esc(x.r.menu)}</div><div class="sb">${label(x.r.date,'day')} · ${esc(x.r.meal)} · ${esc(x.r.corner)} · ${x.avg.toFixed(2)}점 · 응답 ${x.n} · 불만 ${Math.round(x.r.B/x.n*100)}%</div></div><div class="track"><i style="width:${(Math.abs(x.imp)/mx*100).toFixed(1)}%;background:var(--${c})"></i></div><div class="val" style="color:var(--${c})">${f(x.imp)}</div></div>`;
+  if(A==null){$('isum').textContent='이 기간에 평가된 메뉴가 없어요.';$('ineg').innerHTML=$('ipos').innerHTML='';return}
+  const totNeg=items.filter(x=>x.imp<0).reduce((t,x)=>t+x.n,0);
+  let t=`이 기간 평균은 ${A.toFixed(2)}점이에요.`;
+  if(neg.length){const w=neg[0];t+=` 평균을 가장 많이 끌어내린 메뉴는 ${w.r.menu}(${w.avg.toFixed(2)}점, 응답 ${w.n}건)이고, 이 메뉴를 빼면 평균이 ${(A-w.imp).toFixed(2)}점이 돼요.`}
+  if(neg.length>=3){const top3=neg.slice(0,3).reduce((t,x)=>t-x.imp,0);t+=` 하위 3개 메뉴만 빼도 평균이 약 ${top3.toFixed(2)}점 올라가요.`}
+  if(pos.length){t+=` 반대로 ${pos[0].r.menu}(${pos[0].avg.toFixed(2)}점) 메뉴가 평균을 가장 많이 받쳐줬어요.`}
+  $('isum').textContent=t;
+  $('ineg').innerHTML='<h3 class="dn">▼ 평균을 끌어내린 메뉴</h3>'+(neg.length?neg.map(x=>row(x,'red')).join(''):'<p class="muted">없음</p>');
+  $('ipos').innerHTML='<h3 class="up">▲ 평균을 끌어올린 메뉴</h3>'+(pos.length?pos.map(x=>row(x,'up')).join(''):'<p class="muted">없음</p>');
+}
+
+// ---------- 추이 차트 ----------
+const svg=$('svg'),tip=$('tip');
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const cap={day:30,week:16,month:12}[st.gran],s=(st.series||[]).slice(-cap);
+  if(!s.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--sub)" font-size="14">표시할 데이터가 없어요</text>`;return}
+  const L=40,R=14,T=14,B=30,lo=Math.min(2.5,Math.floor((Math.min(...s.map(d=>d.avg))-.05)*10)/10),hi=3;
+  const x=i=>s.length===1?L+(W-L-R)/2:L+i*(W-L-R)/(s.length-1),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let g='';
+  for(let v=lo;v<=hi+1e-9;v+=.1){const yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="var(--sub)">${v.toFixed(1)}</text>`}
+  const ly=y(LIMIT);
+  g+=`<line x1="${L}" x2="${W-R}" y1="${ly}" y2="${ly}" stroke="var(--red)" stroke-dasharray="5 4"/><text x="${W-R}" y="${ly-5}" text-anchor="end" font-size="11" fill="var(--red)">기준 ${LIMIT}</text>`;
+  g+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${s.map((d,i)=>x(i)+','+y(d.avg)).join(' ')}"/>`;
+  const every=Math.ceil(s.length/(W<520?5:10));
+  s.forEach((d,i)=>{
+    const sel=d.k===st.key,low=r2(d.avg)<=LIMIT;
+    g+=`<circle cx="${x(i)}" cy="${y(d.avg)}" r="${sel?6:4}" fill="${low?'var(--red)':sel?'var(--ink)':'var(--bg)'}" stroke="${low?'var(--red)':'var(--ink)'}" stroke-width="2"/>`;
+    if(i%every===0||sel)g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="${sel?'var(--ink)':'var(--sub)'}" font-weight="${sel?700:400}">${esc(label(d.k,st.gran,true))}</text>`;
+    g+=`<rect data-i="${i}" x="${x(i)-Math.max(8,(W-L-R)/s.length/2)}" y="${T}" width="${Math.max(16,(W-L-R)/s.length)}" height="${H-T-B}" fill="transparent" style="cursor:pointer"/>`;
+  });
+  svg.innerHTML=g;svg._s=s;svg._x=x;svg._y=y;
+}
+svg.addEventListener('mousemove',e=>{const r=e.target.closest('rect[data-i]');if(!r){tip.style.display='none';return}const d=svg._s[r.dataset.i];tip.textContent=`${label(d.k,st.gran)} · ${d.avg.toFixed(2)}점 · 응답 ${d.n}건`;tip.style.display='block';const W=svg.clientWidth,tx=svg._x(+r.dataset.i);tip.style.left=Math.min(Math.max(tx-tip.offsetWidth/2,0),W-tip.offsetWidth)+'px';tip.style.top=Math.max(svg._y(d.avg)-38,0)+'px'});
+svg.addEventListener('mouseleave',()=>tip.style.display='none');
+svg.addEventListener('click',e=>{const r=e.target.closest('rect[data-i]');if(r){st.key=svg._s[r.dataset.i].k;render()}});
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+// ---------- 캘린더 ----------
+const cal=$('cal');st.calM=null;
+function dayAvgs(){const m={};for(const r of filt(allRows())){(m[r.date]=m[r.date]||[]).push(r)}const o={};for(const d in m){const a=agg(m[d]);o[d]=a.avg}return o}
+function drawCal(){
+  if(cal.hidden)return;
+  const y=st.calM.getFullYear(),mo=st.calM.getMonth(),first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate();
+  const av=dayAvgs(),dates=Object.keys(st.days).sort();
+  let h=`<div class="calh"><button type="button" data-cm="-1" aria-label="이전 달">‹</button><b>${y}년 ${mo+1}월</b><button type="button" data-cm="1" aria-label="다음 달">›</button></div><div class="calg">`+[...WD].map(w=>`<div class="w">${w}</div>`).join('');
+  for(let i=0;i<first.getDay();i++)h+='<span></span>';
+  for(let d=1;d<=days;d++){
+    const ds=fmt(new Date(y,mo,d)),has=ds in st.days,sel=st.key&&keyOf(ds,st.gran)===st.key,a=av[ds];
+    const sm=a!=null?`<small class="${r2(a)<=LIMIT?'low':''}">${a.toFixed(2)}</small>`:has?'<small>–</small>':'';
+    h+=has?`<button type="button" class="cd${sel?' sel':''}" data-d="${ds}">${d}${sm}</button>`:`<span class="cd${sel?' sel':''}">${d}</span>`;
+  }
+  h+=`</div><div class="calf">${dates.length?'데이터가 있는 날만 선택돼요 · 숫자는 그날 평균':'저장된 데이터가 없어요'} · ${{day:'일',week:'주',month:'월'}[st.gran]} 단위로 보기</div>`;
+  cal.innerHTML=h;
+}
+function openCal(){const ref=st.key?Object.keys(st.days).sort().filter(d=>keyOf(d,st.gran)===st.key).at(-1):null;const d=ref?pd(ref):new Date();st.calM=new Date(d.getFullYear(),d.getMonth(),1);cal.hidden=false;$('plabel').setAttribute('aria-expanded','true');drawCal()}
+function closeCal(){cal.hidden=true;$('plabel').setAttribute('aria-expanded','false')}
+$('plabel').onclick=e=>{e.stopPropagation();cal.hidden?openCal():closeCal()};
+cal.onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-cm]');if(m){st.calM.setMonth(st.calM.getMonth()+Number(m.dataset.cm));drawCal();return}const d=e.target.closest('button[data-d]');if(d){st.key=keyOf(d.dataset.d,st.gran);closeCal();render()}};
+document.addEventListener('click',()=>{if(!cal.hidden)closeCal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cal.hidden){closeCal();$('plabel').focus()}});
+
+// ---------- 조작 ----------
+$('gran').onclick=e=>{const b=e.target.closest('button');if(!b)return;const anchor=st.key&&Object.keys(st.days).sort().filter(d=>keyOf(d,st.gran)===st.key).at(-1);st.gran=b.dataset.g;st.key=anchor?keyOf(anchor,st.gran):null;render()};
+$('prev').onclick=()=>{const k=keys(),i=k.indexOf(st.key);if(i>0){st.key=k[i-1];render()}};
+$('next').onclick=()=>{const k=keys(),i=k.indexOf(st.key);if(i<k.length-1){st.key=k[i+1];render()}};
+$('fb').onchange=e=>{st.b=e.target.value;render()};
+$('fm').onchange=e=>{st.m=e.target.value;render()};
+// ---------- 관리자 ----------
+function renderAdmin(){
+  const box=$('admin'),ok=can('delete');box.hidden=!ok;if(!ok)return;
+  const dates=Object.keys(st.days).sort().reverse();
+  for(const d of [...st.sel])if(!st.days[d])st.sel.delete(d);
+  const n=st.sel.size,del=$('delSel');del.disabled=!n;if(!del.classList.contains('ask'))del.textContent=n?`선택 ${n}일 삭제`:'선택 삭제';
+  const bytes=JSON.stringify(st.days).length*2,pct=Math.min(100,bytes/(1024*1024*1024)*100);
+  $('amsg').textContent=`누적 ${dates.length}일 · ${dates.reduce((t,d)=>t+(st.days[d].rows||[]).length,0)}행${dates.length?` (${dates.at(-1)} ~ ${dates[0]})`:''} · 저장 공간 ${pct<1?'1% 미만':Math.round(pct)+'%'} 사용`;
+  if(!dates.length){$('atable').innerHTML='<p class="muted">저장된 데이터가 없어요.</p>';return}
+  const allOn=dates.every(d=>st.sel.has(d));
+  $('atable').innerHTML=`<table><thead><tr><th><input type="checkbox" id="selAll" aria-label="전체 선택"${allOn?' checked':''}></th><th>날짜</th><th class="n">행</th><th>파일</th><th>업로드한 사람</th><th>업로드 시각</th></tr></thead><tbody>${dates.map(d=>{const v=st.days[d],t=v.uploadedAt?new Date(v.uploadedAt):null;return `<tr class="${st.sel.has(d)?'on':''}"><td><input type="checkbox" data-sel="${d}" aria-label="${d} 선택"${st.sel.has(d)?' checked':''}></td><td>${d} (${WD[pd(d).getDay()]})</td><td class="n">${(v.rows||[]).length}</td><td style="white-space:normal;overflow-wrap:anywhere;min-width:10em">${esc(v.file||'')}</td><td data-uid="${esc(v.by||'')}">${v.by?'…':'—'}</td><td>${t&&!isNaN(t)?`${md(t)} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`:'—'}</td></tr>`}).join('')}</tbody></table>`;
+  const ids=[...new Set(dates.map(d=>st.days[d].by).filter(Boolean))];
+  for(const c of document.querySelectorAll('#atable td[data-uid]'))if(c.dataset.uid){const v=Object.values(st.days).find(x=>x.by===c.dataset.uid);c.textContent=userName(c.dataset.uid,v&&v.byName)}
+}
+$('atable').onchange=e=>{const c=e.target;if(c.id==='selAll'){const ds=Object.keys(st.days);c.checked?ds.forEach(d=>st.sel.add(d)):st.sel.clear()}else if(c.dataset.sel){c.checked?st.sel.add(c.dataset.sel):st.sel.delete(c.dataset.sel)}renderAdmin()};
+$('selCur').onclick=()=>{for(const d of Object.keys(st.days))if(keyOf(d,st.gran)===st.key)st.sel.add(d);renderAdmin()};
+$('selNone').onclick=()=>{st.sel.clear();renderAdmin()};
+$('delSel').onclick=async()=>{
+  const b=$('delSel'),list=[...st.sel].sort();if(!list.length)return;
+  if(!b.classList.contains('ask')){b.classList.add('ask');b.textContent=`정말 ${list.length}일을 삭제할까요? 한 번 더 누르세요`;clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('ask');renderAdmin()},5000);return}
+  clearTimeout(b._t);b.classList.remove('ask');b.disabled=true;
+  let done=0;
+  if(!can('delete'))return;
+  try{await dropDays(list);for(const d of list){delete st.days[d];st.sel.delete(d);done++}
+    say(`관리자 삭제 완료 · ${done}일 (${list[0]}${list.length>1?' ~ '+list.at(-1):''})`)}
+  catch(err){say(`삭제 중 오류 (${done}/${list.length}일 삭제됨): `+(err.code||err.message),true)}
+  render();
+};
+
+// ---------- Firebase 연결 ----------
+const ROLES={owner:'소유자',admin:'관리자',editor:'편집자',viewer:'뷰어'};
+const PERM={upload:['owner','admin','editor'],delete:['owner','admin'],manage:['owner','admin']};
+const OWNER_NAME='이정우',OWNER_EMAIL='uec9db4eca095ec9ab0@fcsat.app';
+const cfg=(typeof firebaseConfig!=='undefined')?firebaseConfig:null;
+const FB_OK=!!(window.firebase&&cfg&&cfg.apiKey&&!/여기에/.test(cfg.apiKey));
+let auth=null,fs=null;
+let users=[];st.secrets={};
+const can=p=>!!st.me&&st.me.status==='approved'&&PERM[p].includes(st.me.role);
+const userName=(id,fallback)=>(users.find(u=>u.id===id)||{}).name||fallback||'알 수 없음';
+const nowIso=()=>new Date().toISOString();
+const when=iso=>{const t=new Date(iso);return isNaN(t)?'—':`${md(t)} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`};
+// 아이디(한글 가능)를 Firebase용 이메일로, 4자리 비밀번호도 쓸 수 있게 변환
+const enc=n=>'u'+[...new TextEncoder().encode(n.trim().toLowerCase())].map(x=>x.toString(16).padStart(2,'0')).join('')+'@fcsat.app';
+const pwx=p=>p+'#fcsat';
+function fbErr(e){
+  const c=(e&&e.code)||'';
+  if(c.includes('permission-denied'))return '권한이 없어요. 소유자에게 권한을 확인해 주세요.';
+  if(c.includes('network')||c.includes('unavailable'))return '인터넷 연결을 확인해 주세요.';
+  if(c.includes('too-many-requests'))return '시도가 너무 많아요. 잠시 후 다시 해 주세요.';
+  if(c.includes('operation-not-allowed'))return 'Firebase에서 이메일/비밀번호 로그인이 꺼져 있어요 (가이드 2단계).';
+  if(c.includes('unauthorized-domain'))return '이 주소가 Firebase 승인 도메인에 없어요 (가이드 6단계).';
+  return (e&&e.message)||String(e);
+}
+
+// ---------- 화면 전환 ----------
+function amsg(t,kind){const m=$('amsgA');m.textContent=t||'';m.className='amsg'+(kind?' '+kind:'')}
+function showAuth(view){
+  if(!$('app').hidden)window.scrollTo(0,0);document.title='푸드코트 만족도 관리';
+  $('app').hidden=true;$('auth').hidden=false;
+  $('fSetup').hidden=true;$('fAuth').hidden=!(view==='login'||view==='join');$('fWait').hidden=view!=='wait';
+  if(view==='login'||view==='join'){for(const x of document.querySelectorAll('.tabs button'))x.setAttribute('aria-selected',x.dataset.t===view);$('fLogin').hidden=view!=='login';$('fJoin').hidden=view!=='join'}
+  $('alead').textContent=view==='wait'?'참여 요청 상태':'아이디(이름)와 비밀번호로 로그인하거나 참여를 요청하세요.';
+}
+function showWait(u){
+  showAuth('wait');
+  if(u.status==='rejected'){$('wIc').textContent='⛔';$('wTitle').textContent='참여 요청이 거절됐어요';$('wText').textContent='다시 요청하려면 처음 화면에서 같은 아이디와 비밀번호로 참여 요청을 보내 주세요.'}
+  else if(u.status==='suspended'){$('wIc').textContent='🔒';$('wTitle').textContent='이용이 정지된 계정이에요';$('wText').textContent='정지 해제는 소유자나 관리자에게 문의해 주세요.'}
+  else if(u.status==='none'){$('wIc').textContent='❔';$('wTitle').textContent='등록 정보가 없는 계정이에요';$('wText').textContent='삭제된 계정일 수 있어요. 처음 화면에서 같은 아이디와 비밀번호로 참여 요청을 다시 보내 주세요.'}
+  else{$('wIc').textContent='⏳';$('wTitle').textContent=`${u.name}님, 승인 대기 중이에요`;$('wText').textContent=`희망 권한: ${ROLES[u.want]||'뷰어'} · 요청 ${when(u.requestedAt)} · 소유자나 관리자가 수락하면 자동으로 입장해요.`}
+}
+function enterApp(){
+  const first=$('app').hidden;
+  $('auth').hidden=true;$('app').hidden=false;amsg('');
+  if(first){window.scrollTo(0,0);const a_=$('app');a_.classList.remove('enter');void a_.offsetWidth;a_.classList.add('enter')}
+  $('meName').textContent=st.me.name+'님';
+  const r=$('meRole');r.textContent=ROLES[st.me.role];r.className='role '+st.me.role;
+  st.canWrite=can('upload');$('drop').hidden=!st.canWrite;
+  $('goMembers').hidden=!can('manage');$('goVoc').hidden=false;
+  if(!users.some(u=>u.id===st.me.id))users=[st.me];
+  renderMembers();showView();
+}
+
+// ---------- 실시간 구독 ----------
+const subs={};
+function unsub(k){if(subs[k]){subs[k]();delete subs[k]}}
+function stopAll(){for(const k of Object.keys(subs))unsub(k);users=[];st.secrets={};st.days={};if(typeof vStop==='function')vStop()}
+function startData(){
+  if(subs.months)return;
+  subs.months=fs.collection('months').onSnapshot(q=>{
+    const next={};q.forEach(d=>{const v=d.data()||{};for(const [k,x] of Object.entries(v.days||{}))if(x&&Array.isArray(x.rows))next[k]=x});
+    st.days=next;if(!$('app').hidden){render();if(!$('vpage').hidden)renderVocList()}
+  },e=>say('데이터를 불러오지 못했어요: '+fbErr(e),true));
+}
+function startManage(){
+  if(can('manage')&&!subs.members){
+    subs.members=fs.collection('members').onSnapshot(q=>{users=q.docs.map(d=>({id:d.id,...d.data()}));renderMembers();renderAdmin()},e=>console.warn(e));
+  }
+  if(!can('manage')){unsub('members');users=st.me?[st.me]:[]}
+  if(st.me&&st.me.role==='owner'&&!subs.secrets){
+    subs.secrets=fs.collection('secrets').onSnapshot(q=>{const m={};q.forEach(d=>m[d.id]=d.data());st.secrets=m;if(!$('mpage').hidden)renderMembers()},e=>console.warn(e));
+  }
+}
+let joining=false;
+function watchMe(fu){
+  unsub('me');
+  subs.me=fs.collection('members').doc(fu.uid).onSnapshot(async d=>{
+    if(!d.exists){
+      if(fu.email===OWNER_EMAIL){
+        await fs.collection('members').doc(fu.uid).set({name:OWNER_NAME,role:'owner',want:'owner',status:'approved',memo:'',requestedAt:nowIso(),decidedAt:nowIso(),decidedBy:null}).catch(e=>amsg('소유자 등록 실패: '+fbErr(e),'err'));
+        return;
+      }
+      if(joining)return;
+      st.me=null;unsub('months');unsub('members');showWait({status:'none'});return;
+    }
+    st.me={id:fu.uid,...d.data()};
+    if(st.me.status==='approved'){startData();startManage();enterApp()}
+    else{unsub('months');unsub('members');unsub('secrets');showWait(st.me)}
+  },e=>amsg('계정 정보를 불러오지 못했어요: '+fbErr(e),'err'));
+}
+
+// ---------- 로그인 / 참여 요청 ----------
+for(const x of document.querySelectorAll('.tabs button'))x.onclick=()=>{amsg('');showAuth(x.dataset.t)};
+const busy=(f,on)=>{const btn=f.querySelector('button[type=submit]');btn.disabled=on;btn.style.opacity=on?.5:1};
+$('fLogin').onsubmit=async e=>{
+  e.preventDefault();if(!FB_OK)return;
+  const n=$('liName').value.trim(),p=$('liPw').value;if(!n||!p)return;
+  busy(e.target,true);amsg('로그인 중…');
+  try{await auth.signInWithEmailAndPassword(enc(n),pwx(p));$('liPw').value='';amsg('')}
+  catch(err){
+    const c=err.code||'';
+    if(n===OWNER_NAME&&(c.includes('user-not-found')||c.includes('invalid-credential')||c.includes('invalid-login'))){
+      // 소유자 첫 로그인: 계정이 없으면 이 비밀번호로 소유자 계정을 만들어요
+      try{await auth.createUserWithEmailAndPassword(enc(n),pwx(p));$('liPw').value='';amsg('소유자 계정을 만들었어요.','ok')}
+      catch(e2){amsg((e2.code||'').includes('email-already-in-use')?'아이디 또는 비밀번호가 맞지 않아요.':fbErr(e2),'err')}
+    }else if(c.includes('user-not-found')||c.includes('wrong-password')||c.includes('invalid-credential')||c.includes('invalid-login')||c.includes('invalid-email'))amsg('아이디 또는 비밀번호가 맞지 않아요. 처음이면 「참여 요청」 탭을 이용하세요.','err');
+    else amsg(fbErr(err),'err');
+  }finally{busy(e.target,false)}
+};
+$('fJoin').onsubmit=async e=>{
+  e.preventDefault();if(!FB_OK)return;
+  const n=$('jName').value.trim(),p=$('jPw').value;
+  if(!n)return amsg('아이디(이름)를 입력하세요.','err');if(n===OWNER_NAME)return amsg('사용할 수 없는 아이디예요.','err');
+  if(p.length<4)return amsg('비밀번호는 4자 이상이에요.','err');if(p!==$('jPw2').value)return amsg('비밀번호 확인이 달라요.','err');
+  busy(e.target,true);amsg('요청 보내는 중…');joining=true;
+  const req={name:n,role:null,want:$('jRole').value,status:'pending',memo:$('jMemo').value.trim(),requestedAt:nowIso(),decidedAt:null,decidedBy:null};
+  try{
+    let cred;
+    try{cred=await auth.createUserWithEmailAndPassword(enc(n),pwx(p))}
+    catch(err){
+      if(!(err.code||'').includes('email-already-in-use'))throw err;
+      try{cred=await auth.signInWithEmailAndPassword(enc(n),pwx(p))}catch{joining=false;busy(e.target,false);return amsg('이미 사용 중인 아이디예요. 다른 아이디를 쓰거나 로그인해 주세요.','err')}
+      const cur=await fs.collection('members').doc(cred.user.uid).get();
+      if(cur.exists&&cur.data().status!=='rejected'){joining=false;busy(e.target,false);amsg('이미 등록된 아이디예요. 진행 상태를 보여드릴게요.','ok');watchMe(cred.user);return}
+    }
+    const uid=cred.user.uid;
+    await fs.collection('members').doc(uid).set(req);
+    await fs.collection('secrets').doc(uid).set({pv:p}).catch(()=>{});
+    $('jPw').value=$('jPw2').value='';
+  }catch(err){amsg('요청 실패: '+fbErr(err),'err')}
+  finally{joining=false;busy(e.target,false);if(auth.currentUser)watchMe(auth.currentUser)}
+};
+$('wBack').onclick=()=>{auth&&auth.signOut()};
+function showView(){
+  const h=location.hash,m=h==='#members'&&can('manage'),v=h==='#voc'&&!!st.me&&st.me.status==='approved';
+  $('dash').hidden=m||v;$('mpage').hidden=!m;$('vpage').hidden=!v;
+  $('goMembers').classList.toggle('pri',m);$('goVoc').classList.toggle('pri',v);
+  document.title='푸드코트 만족도 · '+(m?'회원 관리':v?'고객의 소리':(st.me?ROLES[st.me.role]:''));
+  if(m)renderMembers();else{render();if(v)openVoc()}
+}
+$('goVoc').onclick=()=>{location.hash=location.hash==='#voc'?'':'voc';window.scrollTo(0,0)};
+$('vBack').onclick=()=>{location.hash='';window.scrollTo(0,0)};
+$('goMembers').onclick=()=>{location.hash=location.hash==='#members'?'':'members';window.scrollTo(0,0)};
+$('backDash').onclick=()=>{location.hash='';window.scrollTo(0,0)};
+window.addEventListener('hashchange',()=>{if(!$('app').hidden)showView()});
+$('logout').onclick=()=>{if(location.hash)history.replaceState(null,'',location.pathname);st.sel.clear();auth&&auth.signOut()};
+
+// ---------- 데이터 저장 (월 단위 문서) ----------
+async function pushDays(dates){
+  const byM={};for(const d of dates)(byM[d.slice(0,7)]=byM[d.slice(0,7)]||{})[d]=st.days[d];
+  for(const [m,days] of Object.entries(byM))await fs.collection('months').doc(m).set({days},{merge:true});
+}
+async function dropDays(dates){
+  const FP=firebase.firestore.FieldPath,DEL=firebase.firestore.FieldValue.delete();
+  const byM={};for(const d of dates)(byM[d.slice(0,7)]=byM[d.slice(0,7)]||[]).push(d);
+  for(const [m,ds] of Object.entries(byM)){const args=[];for(const d of ds)args.push(new FP('days',d),DEL);await fs.collection('months').doc(m).update(...args)}
+}
+async function removeMember(id){
+  await fs.collection('members').doc(id).delete();
+  await fs.collection('secrets').doc(id).delete().catch(()=>{});
+}
+
+// ---------- 회원 관리 ----------
+const ST={approved:'이용 중',suspended:'정지',rejected:'거절됨',pending:'승인 대기'};
+const isOwner=()=>!!st.me&&st.me.role==='owner'&&st.me.status==='approved';
+// 관리자는 편집자·뷰어만, 소유자는 소유자 외 전원 관리
+const canTouch=u=>!!u&&u.id!==st.me.id&&u.role!=='owner'&&(isOwner()||u.role==='editor'||u.role==='viewer'||!u.role);
+function roleOpts(cur){return(isOwner()?['admin','editor','viewer']:['editor','viewer']).map(r=>`<option value="${r}"${r===cur?' selected':''}>${ROLES[r]}</option>`).join('')}
+const reveal=new Set();
+function pwCell(u){
+  if(u.role==='owner')return '<span class="muted">본인 설정</span>';
+  const pv=(st.secrets[u.id]||{}).pv;if(!pv)return '<span class="muted">확인 불가</span>';
+  const on=reveal.has(u.id);
+  return `<span class="pw">${on?esc(pv):'••••'}</span> <button class="btn sm" data-pw="${u.id}">${on?'숨기기':'보기'}</button>`;
+}
+function renderMembers(){
+  const ok=can('manage');if(!ok&&location.hash==='#members'){location.hash='';}
+  const pend=users.filter(u=>u.status==='pending');
+  const pc=$('pendCnt');pc.hidden=!pend.length||!ok;pc.textContent=pend.length;
+  if(!ok)return;
+  const own=isOwner();
+  $('memSub').textContent=`이용 ${users.filter(u=>u.status==='approved').length}명 · 정지 ${users.filter(u=>u.status==='suspended').length}명 · 대기 ${pend.length}명`;
+  $('memRule').innerHTML=own?'<b>소유자</b> · 권한 지정(관리자·편집자·뷰어) · 요청 승인/거절 · 비밀번호 조회 · 회원 정지 · 회원 삭제':'<b>관리자</b> · 권한 지정(편집자·뷰어) · 요청 승인/거절 · 회원 정지 (편집자·뷰어 대상)';
+  $('reqTab').innerHTML=pend.length?`<table class="stack"><thead><tr><th>아이디(이름)</th>${own?'<th>비밀번호</th>':''}<th>희망 권한</th><th>소속 / 메모</th><th>요청 시각</th><th>부여할 권한</th><th>처리</th></tr></thead><tbody>${pend.map(u=>`<tr><td><b>${esc(u.name)}</b></td>${own?`<td>${pwCell(u)}</td>`:''}<td>${ROLES[u.want]||'뷰어'}</td><td style="white-space:normal;min-width:8em">${esc(u.memo)||'—'}</td><td>${when(u.requestedAt)}</td><td><select data-rsel="${u.id}" aria-label="${esc(u.name)} 권한">${roleOpts(u.want==='editor'?'editor':'viewer')}</select></td><td><div class="acts"><button class="btn sm ok" data-ok="${u.id}">승인</button><button class="btn sm danger" data-no="${u.id}">거절</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="muted">새 참여 요청이 없어요.</p>';
+  const ord={owner:0,admin:1,editor:2,viewer:3};
+  const rest=users.filter(u=>u.status!=='pending').sort((x,y)=>(ord[x.role]??9)-(ord[y.role]??9)||x.name.localeCompare(y.name));
+  $('memTab').innerHTML=`<table class="stack"><thead><tr><th>아이디(이름)</th>${own?'<th>비밀번호</th>':''}<th>권한</th><th>상태</th><th>소속 / 메모</th><th>요청일</th><th>처리자 · 처리일</th><th>관리</th></tr></thead><tbody>${rest.map(u=>{
+    const self=u.id===st.me.id,t=canTouch(u);
+    const roleCell=t&&u.status==='approved'?`<select data-chg="${u.id}" aria-label="${esc(u.name)} 권한 변경">${roleOpts(u.role)}</select>`:(u.role?`<span class="role ${u.role}">${ROLES[u.role]}</span>`:'—');
+    const acts=[];
+    if(t&&u.status==='approved')acts.push(`<button class="btn sm" data-sus="${u.id}">정지</button>`);
+    if(t&&u.status==='suspended')acts.push(`<button class="btn sm" data-uns="${u.id}">정지 해제</button>`);
+    if(own&&!self&&u.role!=='owner')acts.push(`<button class="btn sm danger" data-del="${u.id}">회원 삭제</button>`);
+    return `<tr${u.status==='suspended'?' class="susp"':''}><td><b>${esc(u.name)}</b>${self?' <span class="muted">(나)</span>':''}</td>${own?`<td>${pwCell(u)}</td>`:''}<td>${roleCell}</td><td class="st-${u.status}">${ST[u.status]||esc(u.status)}</td><td style="white-space:normal;min-width:7em">${esc(u.memo)||'—'}</td><td>${when(u.requestedAt)}</td><td>${u.decidedBy?esc(userName(u.decidedBy)):'—'} · ${u.decidedAt?when(u.decidedAt):'—'}</td><td><div class="acts">${acts.join('')||'—'}</div></td></tr>`}).join('')}</tbody></table>`;
+}
+async function decide(id,patch){
+  const u=users.find(x=>x.id===id);
+  if(!u||!can('manage')||(u.status!=='pending'&&!canTouch(u)))return;
+  if(patch.role==='admin'&&!isOwner())return;
+  try{await fs.collection('members').doc(id).update({...patch,decidedAt:nowIso(),decidedBy:st.me.id})}
+  catch(e){$('memSub').textContent='처리 실패: '+fbErr(e)}
+}
+const confirmBtn=(b,text)=>{if(b.classList.contains('ask'))return true;b.classList.add('ask');const o=b.textContent;b.textContent=text;setTimeout(()=>{if(b.isConnected){b.classList.remove('ask');b.textContent=o}},4000);return false};
+$('members').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.ok){const sel=document.querySelector(`select[data-rsel="${d.ok}"]`);decide(d.ok,{status:'approved',role:sel?sel.value:'viewer'})}
+  else if(d.no){if(confirmBtn(b,'거절 확인'))decide(d.no,{status:'rejected',role:null})}
+  else if(d.sus){if(confirmBtn(b,'정지 확인'))decide(d.sus,{status:'suspended'})}
+  else if(d.uns){decide(d.uns,{status:'approved'})}
+  else if(d.pw){if(!isOwner())return;reveal.has(d.pw)?reveal.delete(d.pw):reveal.add(d.pw);renderMembers()}
+  else if(d.del){if(!isOwner())return;if(confirmBtn(b,'삭제 확인'))removeMember(d.del).catch(e=>{$('memSub').textContent='삭제 실패: '+fbErr(e)})}
+};
+$('members').onchange=e=>{const s_=e.target;if(s_.dataset.chg)decide(s_.dataset.chg,{role:s_.value})};
+
+// ---------- 고객의 소리 ----------
+const AI_MODELS=['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash'];
+const AI_SDK='https://www.gstatic.com/firebasejs/13.4.0/';
+const VTYPES=['칭찬','불만','건의','기타'],VMEALS=['조식','중식','석식'];
+st.v={week:null,items:[],drafts:[],edit:null,open:new Set()};
+let vUnsub=null,aiCore=null;
+function vStop(){if(vUnsub){vUnsub();vUnsub=null}st.v={week:null,items:[],drafts:[],edit:null,open:new Set()}}
+function vMsg(t,err){const m=$('vMsg');m.textContent=t;m.className='msg'+(err?' err':'')}
+const weekEnd=mon=>{const d=pd(mon);d.setDate(d.getDate()+6);return fmt(d)};
+const vTs=r=>{const n=r.reply&&String(r.reply).trim();return n?'답변 완료':'미답변'};
+function vSubscribe(){
+  if(vUnsub){vUnsub();vUnsub=null}
+  if(!fs||!st.v.week)return;
+  const a=st.v.week,b=weekEnd(a);
+  vUnsub=fs.collection('vocs').where('date','>=',a).where('date','<=',b).onSnapshot(q=>{st.v.items=q.docs.map(d=>({id:d.id,...d.data()}));renderVocList()},e=>vMsg('고객의 소리를 불러오지 못했어요: '+fbErr(e),true));
+}
+function openVoc(){
+  if(!st.v.week){const ds=Object.keys(st.days).sort();st.v.week=monday(fmt(new Date()))}
+  $('vUp').hidden=!can('upload');$('vDiag').hidden=!(st.me&&st.me.role==='owner');
+  if(!vUnsub)vSubscribe();
+  renderDrafts();renderVocList();
+}
+function vGo(mon){st.v.week=mon;st.v.edit=null;vSubscribe();renderVocList()}
+$('vPrev').onclick=()=>{const d=pd(st.v.week);d.setDate(d.getDate()-7);vGo(fmt(d))};
+$('vNext').onclick=()=>{const d=pd(st.v.week);d.setDate(d.getDate()+7);vGo(fmt(d))};
+$('vDate').onchange=e=>{if(e.target.value)vGo(monday(e.target.value))};
+for(const id of ['vType','vMeal','vNo'])$(id).onchange=()=>renderVocList();
+$('vQ').oninput=()=>renderVocList();
+
+// --- 사진 → AI 인식 ---
+const VPROMPT=`이 이미지는 사내식당 '고객의 소리' 카드 사진입니다.
+- 상단 오른쪽: 날짜(예: "26년 12월 4일 금요일"), 조/중/석 중 동그라미 친 끼니, 그 옆 알파벳 코드(예: C, N).
+- 본문: 식사 이용자가 손으로 쓴 의견(주로 검정·연필 글씨)과 운영사 직원이 쓴 답변(주로 파란 펜, 화살표로 의견과 연결).
+규칙:
+1) 이용자 의견을 한 건씩 분리하세요. 여러 의견이 괄호나 선으로 묶여 하나의 답변을 받았으면 의견은 각각 따로, reply는 같은 답변을 넣으세요.
+2) 화살표로 연결된 운영사 답변은 해당 의견의 reply에 넣으세요. 답변이 없으면 빈 문자열.
+3) "↳222", "↳33333", "44"처럼 다른 이용자가 같은 의견에 동의한 표시는 별도 의견이 아니라 empathy(동의 표시 개수, 표시 1개당 1)로 세세요.
+4) type은 칭찬/불만/건의/기타 중 하나.
+5) menu는 의견에 나온 메뉴 이름(예: 파닭국수, 감자탕). 없으면 빈 문자열.
+6) text와 reply는 쓰인 표현을 최대한 그대로 옮기고, 하트·웃는 얼굴 같은 그림은 빼세요. 읽기 어려운 글자는 [?]로 표시하세요.
+7) date는 YYYY-MM-DD (연도가 두 자리면 앞에 20), meal은 조식/중식/석식, code는 알파벳 그대로(없으면 빈 문자열).
+JSON만 출력하세요: {"date":"","meal":"","code":"","items":[{"text":"","type":"","menu":"","reply":"","empathy":0}]}`;
+function shrink(file){
+  return new Promise((ok,no)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{const lim=/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent)?1200:1400,k=Math.min(1,lim/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.8).split(',')[1])};
+    img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('사진 형식을 읽지 못했어요. JPG 또는 PNG 사진으로 올려 주세요 (아이폰은 설정 › 카메라 › 포맷 › 「높은 호환성」).'))};
+    img.src=url;
+  });
+}
+async function aiInit(){
+  if(aiCore)return aiCore;
+  const A=await import(AI_SDK+'firebase-app.js'),M=await import(AI_SDK+'firebase-ai.js');
+  const app=(A.getApps().find(x=>x.name==='voc-ai'))||A.initializeApp(cfg,'voc-ai');
+  const key=(typeof recaptchaSiteKey!=='undefined'&&recaptchaSiteKey&&!/여기에/.test(recaptchaSiteKey))?recaptchaSiteKey:'';
+  window.__ac={key:key?key.slice(0,6)+'…'+key.slice(-4):'',init:'',err:''};
+  if(key){try{const C=await import(AI_SDK+'firebase-app-check.js');window.__ac.C=C;window.__ac.inst=C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(key),isTokenAutoRefreshEnabled:true});window.__ac.init='ok'}catch(e){window.__ac.init='fail';window.__ac.err=String(e&&e.message||e);console.warn('AppCheck',e)}}
+  aiCore={M,ai:M.getAI(app,{backend:new M.GoogleAIBackend()})};return aiCore;
+}
+function aiErr(e){
+  const t=String((e&&e.message)||e),raw=' [오류 원문: '+t.replace(/https?:\/\/\S+/g,'').slice(0,220)+']';
+  console.error('VOC AI error',e);
+  let hint='AI 인식 중 오류가 났어요.';
+  if(/App Check|appCheck|app-check|recaptcha/i.test(t))hint=(typeof recaptchaSiteKey==='undefined'||/여기에/.test(String(recaptchaSiteKey)))?'AI 보호 기능(App Check) 연결이 필요해요. config.js에 reCAPTCHA 키를 넣어 주세요 (가이드 10단계).':'AI 보호 기능(App Check) 인증에 실패했어요. reCAPTCHA 키의 도메인과 Firebase App Check 등록을 확인해 주세요 (가이드 10단계).';
+  else if(/SERVICE_DISABLED|has not been used|api-not-enabled|is disabled/i.test(t))hint='Firebase에서 AI Logic(Gemini Developer API)이 아직 켜지지 않았어요 (가이드 8-1). 켠 직후라면 5분 뒤 다시 시도해 주세요.';
+  else if(/API_KEY|api key|API key not valid|referer|blocked/i.test(t))hint='Firebase 웹 API 키가 AI 사용을 막고 있어요.';
+  else if(/OVERLOADED|overloaded|\b503\b|UNAVAILABLE|try again later/i.test(t))hint='Google AI 서버가 지금 붐벼서 모든 모델이 응답하지 못했어요 (무료 사용량 문제는 아니에요). 몇 분 뒤 다시 올려 주세요.';
+  else if(/quota|429|RESOURCE_EXHAUSTED/i.test(t))hint='AI 하루 무료 사용량을 초과했어요. 내일 다시 시도하거나, 잠시 뒤 다시 올려 주세요.';
+  else if(/timeout/i.test(t))hint='AI 응답이 너무 오래 걸려 중단했어요. 사진을 조금 더 가까이·밝게 찍어 다시 올려 보세요.';
+  else if(/not found|404|not supported/i.test(t))hint='사용 가능한 AI 모델을 찾지 못했어요.';
+  else if(/Load failed|Failed to fetch|NetworkError|network error/i.test(t))hint='AI 서버와 연결이 계속 끊겼어요. 와이파이·데이터 연결을 바꾸거나, 아이폰은 설정 › Safari의 콘텐츠 차단기·iCloud 비공개 릴레이를 잠시 끄고 다시 시도해 주세요.';
+  else if(/Failed to load|dynamically imported/i.test(t))hint='AI 도구를 불러오지 못했어요. 인터넷 연결이나 회사 보안망 차단을 확인해 주세요.';
+  else if(/permission|403|PERMISSION_DENIED/i.test(t))hint='AI 사용 권한이 없어요.';
+  return hint+raw;
+}
+function parseAI(txt){
+  let t=String(txt||'').replace(/```json|```/g,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<0)throw new Error('AI 응답을 이해하지 못했어요. 다시 시도해 주세요.');
+  const o=JSON.parse(t.slice(i,j+1));
+  const date=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')?o.date:'',meal=VMEALS.includes(o.meal)?o.meal:'';
+  const items=(Array.isArray(o.items)?o.items:[]).map(x=>({text:String(x.text||'').trim(),type:VTYPES.includes(x.type)?x.type:'기타',menu:String(x.menu||'').trim(),reply:String(x.reply||'').trim(),empathy:Math.max(0,parseInt(x.empathy)||0)})).filter(x=>x.text);
+  return{date,meal,code:String(o.code||'').trim().slice(0,4),items};
+}
+const AI_TIMEOUT=50000;
+const withTimeout=(p,ms,label)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout: '+label+' 응답이 '+Math.round(ms/1000)+'초 안에 오지 않았어요')),ms))]);
+async function readCard(file,onStep){
+  onStep&&onStep('사진 준비 중');
+  const b64=await withTimeout(shrink(file),20000,'사진 변환');
+  onStep&&onStep('AI 연결 중');
+  const {M,ai}=await withTimeout(aiInit(),30000,'AI 도구 불러오기');let last,tos=0,nets=0;
+  const list=AI_MODELS.slice();for(let li=0;li<list.length;li++){const name=list[li].replace('__retry__','');
+    try{onStep&&onStep('AI가 읽는 중 ('+name+')');
+      const parts=[VPROMPT,{inlineData:{data:b64,mimeType:'image/jpeg'}}],base={responseMimeType:'application/json',temperature:0.1};
+      let res;
+      try{res=await withTimeout(M.getGenerativeModel(ai,{model:name,generationConfig:{...base,thinkingConfig:/2\.5/.test(name)?{thinkingBudget:0}:{thinkingLevel:'LOW'}}}).generateContent(parts),AI_TIMEOUT,name)}
+      catch(e1){const m1=String(e1&&e1.message||e1);if(!/thinking|INVALID_ARGUMENT|\b400\b|Unknown name|not supported/i.test(m1))throw e1;
+        onStep&&onStep('AI가 읽는 중 ('+name+', 일반 모드)');res=await withTimeout(M.getGenerativeModel(ai,{model:name,generationConfig:base}).generateContent(parts),AI_TIMEOUT,name)}
+      return parseAI(res.response.text());
+    }catch(e){last=e;console.warn('AI model failed',name,e);const m=String(e&&e.message||e);
+      if(/timeout/i.test(m)&&++tos>=3)break;
+      if(/Load failed|Failed to fetch|NetworkError|network error|ERR_|aborted/i.test(m)){if(++nets>=4)break;onStep&&onStep('연결이 끊겨 다시 시도 ('+nets+')');await new Promise(r=>setTimeout(r,2000));if(nets%2)list.splice(li+1,0,'__retry__'+name);continue}
+      if(/OVERLOADED|overloaded|\b429\b|\b503\b|UNAVAILABLE|RESOURCE_EXHAUSTED|try again later/i.test(m)){onStep&&onStep('서버가 붐벼 다른 모델로 다시 시도');await new Promise(r=>setTimeout(r,2500));continue}
+      if(!/not found|404|not supported|deprecated|unsupported model|timeout/i.test(m))break}
+  }
+  throw last;
+}
+function autoMatch(d){for(const x of d.items){if(x.custom&&x.menu)continue;const m=matchMenu(x.aiMenu??x.menu,d.date,d.meal);if(x.aiMenu===undefined)x.aiMenu=x.menu;if(m){x.menu=m.menu;x.corner=m.corner;x.custom=false}else{x.corner='';x.custom=!!x.aiMenu;x.menu=x.aiMenu||''}}}
+async function vHandle(files){
+  if(!can('upload'))return;
+  files=files.filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name));
+  if(!files.length)return vMsg('사진 파일만 올릴 수 있어요.',true);
+  let ok=0;
+  for(const [i,f] of files.entries()){
+    const t0=Date.now();let step='준비 중';const tick=()=>vMsg(`AI가 손글씨를 읽는 중… (${i+1}/${files.length}) · ${step} · ${Math.round((Date.now()-t0)/1000)}초 경과`);tick();const iv=setInterval(tick,1000);
+    try{const r=await readCard(f,x=>{step=x;tick()}).finally(()=>clearInterval(iv));autoMatch(r);st.v.drafts.push({id:'d'+Date.now()+i,file:f.name,...r});ok++;renderDrafts()}
+    catch(e){vMsg(`${f.name}: ${aiErr(e)}`,true);return}
+  }
+  vMsg(`${ok}장 인식 완료 · 아래에서 내용을 확인하고 「저장」을 눌러 주세요. 손글씨라 틀린 글자가 있을 수 있어요.`);
+}
+$('vDiag').onclick=async()=>{
+  const out=[];const say_=(t,e)=>vMsg(t,e);say_('점검 중…');
+  try{
+    out.push('현재 주소: '+location.host);
+    out.push('config.js reCAPTCHA 키: '+((typeof recaptchaSiteKey!=='undefined'&&recaptchaSiteKey&&!/여기에/.test(recaptchaSiteKey))?'있음':'없음'));
+    aiCore=null;await withTimeout(aiInit(),30000,'AI 도구 불러오기');
+    const a=window.__ac||{};out.push('App Check 시작: '+(a.init==='ok'?'성공':a.init==='fail'?'실패 ('+a.err+')':'키가 없어 건너뜀'));
+    if(a.init==='ok'){try{const t=await withTimeout(a.C.getToken(a.inst,true),20000,'인증표 발급');out.push('인증표 발급: 성공 ✅ (길이 '+String(t.token||'').length+')')}catch(e){out.push('인증표 발급: 실패 ❌ '+String(e&&e.message||e).slice(0,200))}}
+    say_(out.join(' · '),!/성공 ✅/.test(out.join()));
+  }catch(e){say_(out.join(' · ')+' · 오류: '+String(e&&e.message||e).slice(0,200),true)}
+};
+$('vPick').onclick=()=>$('vFile').click();
+$('vFile').onchange=e=>{vHandle([...e.target.files]);e.target.value=''};
+const vd=$('vDrop');
+['dragenter','dragover'].forEach(t=>vd.addEventListener(t,e=>{e.preventDefault();vd.classList.add('on')}));
+['dragleave','drop'].forEach(t=>vd.addEventListener(t,e=>{e.preventDefault();vd.classList.remove('on')}));
+vd.addEventListener('drop',e=>vHandle([...e.dataTransfer.files]));
+
+// --- 검토 화면 ---
+const opt=(list,cur,blank)=>(blank?`<option value="">${blank}</option>`:'')+list.map(x=>`<option${x===cur?' selected':''}>${x}</option>`).join('');
+const SEP='\u241F';
+function dayMenus(date){const rows=(st.days[date]||{}).rows||[],seen=new Set(),out=[];for(const r of rows){const m=String(r.menu||'').trim();if(!m||m==='-')continue;const k=r.meal+SEP+r.corner+SEP+m;if(seen.has(k))continue;seen.add(k);out.push({meal:r.meal,corner:r.corner,menu:m,bld:r.bld})}return out}
+function matchMenu(name,date,meal){
+  name=String(name||'').replace(/\s/g,'');if(!name)return null;
+  const list=dayMenus(date);let best=null,bs=0;
+  for(const c of list){const m=c.menu.replace(/\s/g,'');let sc=m===name?3:(m.includes(name)||name.includes(m))?2:0;
+    if(!sc){const a=new Set(name),hit=[...a].filter(ch=>m.includes(ch)).length;if(hit/a.size>=0.6&&hit>=2)sc=1+hit/a.size/10}
+    if(sc&&c.meal===meal)sc+=0.5;if(sc>bs){bs=sc;best=c}}
+  return best;
+}
+function menuField(x,ctx){
+  const list=dayMenus(ctx.date);
+  if(!list.length)return `<div><span class="lbl">메뉴 <span class="muted">(이 날짜 만족도 데이터 없음)</span></span><input data-f="menu" value="${esc(x.menu)}" placeholder="직접 입력"></div>`;
+  const cur=x.custom?'__c':(x.menu?x.corner+SEP+x.menu:'');
+  const order=[ctx.meal,...VMEALS.filter(m=>m!==ctx.meal)].filter(Boolean);
+  const groups=order.map(m=>{const g=list.filter(c=>c.meal===m);return g.length?`<optgroup label="${m}${m===ctx.meal?' (이 카드 끼니)':''}">${g.map(c=>{const v=c.corner+SEP+c.menu;return `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(c.corner)} · ${esc(c.menu)}</option>`}).join('')}</optgroup>`:''}).join('');
+  const inList=!cur||cur==='__c'||list.some(c=>c.corner+SEP+c.menu===cur);
+  return `<div><span class="lbl">메뉴 <span class="muted">(${md(pd(ctx.date))} 제공 메뉴)</span></span><select data-f="menusel"><option value=""${!cur?' selected':''}>선택 안 함</option>${groups}${inList?'':`<option value="${esc(cur)}" selected>${esc(x.corner)} · ${esc(x.menu)}</option>`}<option value="__c"${cur==='__c'?' selected':''}>직접 입력…</option></select><input data-f="menu" value="${esc(x.menu)}" placeholder="메뉴 직접 입력" style="margin-top:6px"${cur==='__c'?'':' hidden'}></div>`;
+}
+function itemForm(x,k,cls,ctx){
+  return `<div class="${cls}" data-k="${k}"><div><span class="lbl">이용자 의견</span><textarea data-f="text">${esc(x.text)}</textarea></div><div><span class="lbl">유형</span><select data-f="type">${opt(VTYPES,x.type)}</select></div>${menuField(x,ctx||{})}<div><span class="lbl">공감</span><input data-f="empathy" type="number" min="0" value="${x.empathy||0}"></div><div class="full"><span class="lbl">운영사 답변 (없으면 비워 두세요)</span><textarea data-f="reply">${esc(x.reply)}</textarea></div>${cls==='ditem'?`<div class="full rm"><button class="btn sm danger" data-rm="${k}">이 의견 빼기</button></div>`:''}</div>`;
+}
+function renderDrafts(){
+  const box=$('vReview');
+  box.innerHTML=st.v.drafts.map(d=>{const wd=d.date?WD[pd(d.date).getDay()]:'';return `<div class="draft" data-d="${d.id}"><h3>인식 결과 확인 <span class="muted">${esc(d.file)} · 의견 ${d.items.length}건</span></h3>
+  <div class="dhead"><label>날짜<input type="date" data-h="date" value="${d.date}"></label><label>요일<input value="${wd}" disabled style="width:70px"></label><label>끼니<select data-h="meal">${opt(VMEALS,d.meal,'선택')}</select></label><label>코드<input data-h="code" value="${esc(d.code)}" style="width:70px"></label></div>
+  ${d.items.map((x,k)=>itemForm(x,k,'ditem',d)).join('')}
+  <div class="vtools"><button class="btn sm" data-add="1">+ 의견 추가</button><button class="btn sm ok" data-save="1">저장</button><button class="btn sm" data-cancel="1">취소</button></div></div>`}).join('');
+}
+const findDraft=el=>st.v.drafts.find(d=>d.id===el.closest('.draft').dataset.d);
+$('vReview').oninput=e=>{const t=e.target,d=findDraft(t);if(!d)return;
+  if(t.dataset.h){d[t.dataset.h]=t.value;if(t.dataset.h==='date'){const w=t.closest('.dhead').querySelectorAll('input')[1];w.value=t.value?WD[pd(t.value).getDay()]:''}}
+  else if(t.dataset.f==='menusel'){const k=+t.closest('[data-k]').dataset.k,x=d.items[k];if(t.value==='__c'){x.custom=true;x.corner='';const inp=t.parentElement.querySelector('[data-f="menu"]');inp.hidden=false;inp.focus()}else{x.custom=false;const p=t.value.split(SEP);x.corner=t.value?p[0]:'';x.menu=t.value?p[1]:'';t.parentElement.querySelector('[data-f="menu"]').hidden=true}}
+  else if(t.dataset.f){const k=+t.closest('[data-k]').dataset.k;if(t.dataset.f==='menu')d.items[k].corner='';d.items[k][t.dataset.f]=t.dataset.f==='empathy'?Math.max(0,parseInt(t.value)||0):t.value}};
+$('vReview').onchange=e=>{const t=e.target;if(t.dataset.f==='menusel')return $('vReview').oninput(e);$('vReview').oninput(e);if(t.dataset.h==='date'||t.dataset.h==='meal'){const d=findDraft(t);if(d){autoMatch(d);renderDrafts()}}};
+$('vReview').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=findDraft(b);if(!d)return;
+  if(b.dataset.rm){d.items.splice(+b.dataset.rm,1);renderDrafts()}
+  else if(b.dataset.add){d.items.push({text:'',type:'기타',menu:'',reply:'',empathy:0});renderDrafts()}
+  else if(b.dataset.cancel){if(confirmBtn(b,'정말 취소')){st.v.drafts=st.v.drafts.filter(x=>x!==d);renderDrafts();vMsg('인식 결과를 취소했어요.')}}
+  else if(b.dataset.save){await saveDraft(d,b)}};
+const norm=t=>String(t||'').replace(/\s+/g,'').replace(/[!~.?,…]+/g,'');
+async function saveDraft(d,btn){
+  if(!d.date)return vMsg('날짜를 입력해 주세요.',true);if(!d.meal)return vMsg('끼니(조식·중식·석식)를 선택해 주세요.',true);
+  const items=d.items.filter(x=>x.text.trim());if(!items.length)return vMsg('저장할 의견이 없어요.',true);
+  btn.disabled=true;vMsg('저장 중…');
+  try{
+    const ex=await fs.collection('vocs').where('date','==',d.date).get();
+    const seen=new Set(ex.docs.map(x=>{const v=x.data();return v.meal+'|'+norm(v.text)}));
+    let saved=0,dup=0;
+    for(const x of items){
+      const key=d.meal+'|'+norm(x.text);if(seen.has(key)){dup++;continue}seen.add(key);
+      const id=d.date+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      await fs.collection('vocs').doc(id).set({date:d.date,meal:d.meal,code:d.code||'',text:x.text.trim(),type:x.type,menu:String(x.menu||'').trim(),corner:x.custom?'':(x.corner||''),reply:x.reply.trim(),empathy:x.empathy||0,status:vTs(x),source:'photo',createdBy:st.me.id,createdByName:st.me.name,createdAt:nowIso()});
+      saved++;
+    }
+    st.v.drafts=st.v.drafts.filter(x=>x!==d);renderDrafts();
+    vMsg(`${d.date}(${WD[pd(d.date).getDay()]}) ${d.meal} · ${saved}건 저장${dup?` · 이미 저장된 같은 의견 ${dup}건은 건너뜀`:''}`);
+    st.v.open.add(d.date);vGo(monday(d.date));
+  }catch(e){btn.disabled=false;vMsg('저장 실패: '+fbErr(e),true)}
+}
+
+// --- 요일별 목록 ---
+function renderVocList(){
+  if($('vpage').hidden||!st.v.week)return;
+  const a=st.v.week,b=weekEnd(a),ty=$('vType').value,ml=$('vMeal').value,q=$('vQ').value.trim().toLowerCase(),no=$('vNo').checked;
+  $('vWeekLbl').textContent=label(a,'week');
+  const all=st.v.items,list=all.filter(r=>(!ty||r.type===ty)&&(!ml||r.meal===ml)&&(!no||vTs(r)==='미답변')&&(!q||(r.text+' '+r.menu+' '+r.reply).toLowerCase().includes(q)));
+  const cnt=t=>all.filter(r=>r.type===t).length,un=all.filter(r=>vTs(r)==='미답변').length;
+  $('vKpi').innerHTML=`<div class="card kpi"><div class="muted">이번 주 의견</div><div class="v">${all.length}</div><div class="d">${label(a,'week')}</div></div>
+   <div class="card kpi"><div class="muted">칭찬</div><div class="v" style="color:var(--up)">${cnt('칭찬')}</div><div class="d">&nbsp;</div></div>
+   <div class="card kpi${cnt('불만')?' alert':''}"><div class="muted">불만</div><div class="v">${cnt('불만')}</div><div class="d">건의 ${cnt('건의')} · 기타 ${cnt('기타')}</div></div>
+   <div class="card kpi"><div class="muted">미답변</div><div class="v">${un}</div><div class="d">${all.length?'답변 완료 '+(all.length-un)+'건':'&nbsp;'}</div></div>`;
+  const ed=can('upload'),del=can('delete'),mo=m=>VMEALS.indexOf(m);
+  let h='';
+  for(let i=0;i<7;i++){
+    const dt=pd(a);dt.setDate(dt.getDate()+i);const ds=fmt(dt),rows=list.filter(r=>r.date===ds).sort((x,y)=>mo(x.meal)-mo(y.meal)||String(x.createdAt).localeCompare(String(y.createdAt)));
+    const day=st.days[ds],sat=day?agg(day.rows||[]).avg:null;
+    const satTxt=sat!=null?` · 만족도 <b class="${r2(sat)<=LIMIT?'low':''}">${sat.toFixed(2)}</b>`:'';
+    const filtering=!!(ty||ml||q||no),open=rows.length&&(st.v.open.has(ds)||filtering||st.v.edit&&rows.some(r=>r.id===st.v.edit));
+    const c_=t=>rows.filter(r=>r.type===t).length,un_=rows.filter(r=>vTs(r)==='미답변').length;
+    const sum=rows.length?[['칭찬',c_('칭찬')],['불만',c_('불만')],['건의',c_('건의')],['기타',c_('기타')]].filter(x=>x[1]).map(x=>`<span class="tag t-${x[0]}">${x[0]} ${x[1]}</span>`).join('')+(un_?`<span class="tag st-no">미답변 ${un_}</span>`:''):'';
+    h+=`<div class="vday${rows.length?'':' empty'}${open?' open':''}" data-day="${ds}"><button type="button" class="vhead" ${rows.length?`aria-expanded="${open?'true':'false'}"`:'disabled'}><span><span class="car">${rows.length?'▸':''}</span><span class="dt">${md(dt)} (${WD[dt.getDay()]})</span> <span class="muted">${rows.length?rows.length+'건':'기록 없음'}${satTxt}</span></span><span class="vsum">${sum}</span></button><div class="vbody">`;
+    for(const r of rows){
+      if(st.v.edit===r.id){h+=`<div class="vcard t-${esc(r.type)}" data-id="${r.id}"><div class="dhead"><label>날짜<input type="date" data-e="date" value="${esc(r.date)}"></label><label>끼니<select data-e="meal">${opt(VMEALS,r.meal)}</select></label></div>${itemForm({...r,custom:!!r.menu&&!dayMenus(r.date).some(c=>c.menu===r.menu&&c.corner===r.corner)},0,'vedit',r)}<div class="vacts"><button class="btn sm ok" data-esave="${r.id}">저장</button><button class="btn sm" data-ecancel="1">취소</button></div></div>`;continue}
+      const s_=vTs(r);
+      h+=`<div class="vcard t-${esc(r.type)}" data-id="${r.id}"><div class="vmeta"><span class="tag t-${esc(r.type)}">${esc(r.type)}</span><span>${esc(r.meal)}${r.code?' · '+esc(r.code):''}</span>${r.menu?`<span>· ${r.corner?esc(r.corner)+' · ':''}${esc(r.menu)}</span>`:''}${r.empathy?`<span>· 공감 +${r.empathy}</span>`:''}<span class="tag${s_==='미답변'?' st-no':''}">${s_}</span></div><div class="vtext">${esc(r.text)}</div>${r.reply?`<div class="vreply"><b>운영사 답변</b>${esc(r.reply)}</div>`:''}${ed?`<div class="vacts"><button class="btn sm" data-edit="${r.id}">수정</button>${del?`<button class="btn sm danger" data-vdel="${r.id}">삭제</button>`:''}</div>`:''}</div>`;
+    }
+    h+='</div></div>';
+  }
+  $('vList').innerHTML=h;
+}
+$('vList').onchange=e=>{const t=e.target;if(t.dataset.f==='menusel'){const inp=t.parentElement.querySelector('[data-f="menu"]');inp.hidden=t.value!=='__c';if(t.value==='__c')inp.focus()}};
+$('vOpenAll').onclick=()=>{for(const r of st.v.items)st.v.open.add(r.date);renderVocList()};
+$('vCloseAll').onclick=()=>{st.v.open.clear();st.v.edit=null;renderVocList()};
+$('vList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.classList.contains('vhead')){const ds=b.parentElement.dataset.day;st.v.open.has(ds)?st.v.open.delete(ds):st.v.open.add(ds);renderVocList();return}
+  if(d.edit){st.v.edit=d.edit;renderVocList()}
+  else if(d.ecancel){st.v.edit=null;renderVocList()}
+  else if(d.vdel){if(!can('delete'))return;if(confirmBtn(b,'삭제 확인')){try{await fs.collection('vocs').doc(d.vdel).delete()}catch(err){vMsg('삭제 실패: '+fbErr(err),true)}}}
+  else if(d.esave){if(!can('upload'))return;const card=b.closest('.vcard'),g=f=>card.querySelector(`[data-f="${f}"]`).value,ge=f=>card.querySelector(`[data-e="${f}"]`).value;
+    const ms=card.querySelector('[data-f="menusel"]'),mp=ms&&ms.value&&ms.value!=='__c'?ms.value.split(SEP):null;
+    const x={text:g('text').trim(),type:g('type'),menu:mp?mp[1]:g('menu').trim(),corner:mp?mp[0]:'',reply:g('reply').trim(),empathy:Math.max(0,parseInt(g('empathy'))||0),date:ge('date'),meal:ge('meal')};
+    if(!x.text||!x.date)return vMsg('의견 내용과 날짜를 입력해 주세요.',true);
+    try{await fs.collection('vocs').doc(d.esave).update({...x,status:vTs(x),updatedBy:st.me.id,updatedAt:nowIso()});st.v.edit=null;renderVocList();vMsg('수정했어요.')}catch(err){vMsg('수정 실패: '+fbErr(err),true)}}
+};
+
+// ---------- 시작 ----------
+if(!FB_OK){
+  showAuth('login');
+  for(const f of ['fLogin','fJoin'])for(const el of $(f).querySelectorAll('input,select,textarea,button'))el.disabled=true;
+  const ce=window.__cfgErr||'';
+  amsg(window.__cfgMissing?'config.js 파일을 찾지 못했어요. GitHub 저장소에 config.js가 index.html과 같은 위치에 있는지 확인해 주세요.':/already been declared/.test(ce)?'config.js에 설정값이 두 번 들어가 있어요. 「여기에_붙여넣기」가 있는 예전 덩어리를 지워 주세요.'
+    :/import/.test(ce)?'config.js에 import 줄이 같이 들어갔어요. import로 시작하는 줄을 지워 주세요.'
+    :ce?'설정값 모양이 올바르지 않아요. const firebaseConfig = { 부터 }; 까지만 정확히 붙여넣었는지 확인해 주세요.'
+    :window.firebase?'config.js에 Firebase 설정값이 아직 들어가지 않았어요. 「여기에_붙여넣기」 부분을 설정값으로 바꿔 주세요.':'Firebase를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.','err');
+}else{
+  firebase.initializeApp(cfg);
+  auth=firebase.auth();fs=firebase.firestore();
+  auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
+  showAuth('login');amsg('연결 중…');
+  auth.onAuthStateChanged(fu=>{
+    if(!fu){stopAll();st.me=null;showAuth('login');if($('amsgA').textContent==='연결 중…')amsg('');return}
+    watchMe(fu);
+  });
+}
+}
+</script>
+</body>
+</html>
