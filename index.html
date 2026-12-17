@@ -43,6 +43,17 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
 .demo{margin-top:18px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:12px}
 .who{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .who .nm{font-weight:700}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700}.gbtn .g{font:800 17px/1 Arial,sans-serif;color:#4285f4}
+.alt{display:grid;gap:8px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}.alt form{margin:4px 0}
+.or{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px;margin:16px 0 12px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.linkbtn{display:block;margin:10px auto 0;background:none;border:0;color:var(--sub);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;min-height:32px}
+.legacy{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}.legacy summary{cursor:pointer;font-size:13px;color:var(--sub);min-height:32px;display:flex;align-items:center}.legacy form{margin-top:10px}
+.sub2{display:block;font-size:12px;color:var(--sub);font-weight:400}
+.dlg{width:min(440px,calc(100% - 28px));max-height:calc(100vh - 40px);border:1px solid var(--line);border-radius:16px;padding:22px 20px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.xfer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:2px solid var(--ink);border-radius:12px;padding:14px 16px;margin:0 0 16px}.xfer p{margin:0;flex:1 1 260px}.xfer .acts{display:flex;gap:8px}
+.dlg::backdrop{background:rgba(0,0,0,.35)}
+.dlg .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}.dlg h2{margin:0;font-size:18px}
+.dlg h3{font-size:15px;margin:18px 0 10px}.dlg hr{border:0;border-top:1px solid var(--line);margin:20px 0 0}
 .role{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
 .role.owner{background:var(--ink);color:var(--bg);border-color:var(--ink)}.role.admin{border-color:var(--ink)}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;margin-left:4px}
@@ -69,34 +80,110 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
     </form>
 
     <div id="fAuth" hidden>
-      <div class="tabs" role="tablist"><button type="button" role="tab" data-t="login" aria-selected="true">로그인</button><button type="button" role="tab" data-t="join" aria-selected="false">참여 요청</button></div>
-      <form id="fLogin">
-        <label class="fld"><span>아이디(이름)</span><input id="liName" autocomplete="username" required maxlength="20"></label>
-        <label class="fld"><span>비밀번호</span><input id="liPw" type="password" autocomplete="current-password" required></label>
-        <button class="btn pri wide" type="submit">로그인</button>
-      </form>
-      <form id="fJoin" hidden>
-        <label class="fld"><span>아이디(이름)</span><input id="jName" autocomplete="username" required maxlength="20"></label>
-        <label class="fld"><span>비밀번호 (4자 이상)</span><input id="jPw" type="password" autocomplete="new-password" required minlength="4"></label>
-        <label class="fld"><span>비밀번호 확인</span><input id="jPw2" type="password" autocomplete="new-password" required minlength="4"></label>
-        <label class="fld"><span>희망 권한</span><select id="jRole"><option value="viewer">뷰어 (조회만)</option><option value="editor">편집자 (엑셀 업로드)</option></select></label>
-        <label class="fld"><span>소속 / 요청 메모 (선택)</span><textarea id="jMemo" maxlength="100" placeholder="예: 복지인프라팀, 주간 만족도 확인용"></textarea></label>
-        <p class="muted" style="margin:-4px 0 12px">입력한 아이디와 비밀번호는 소유자가 회원 관리에서 확인할 수 있어요. 다른 곳에서 쓰는 비밀번호는 피해 주세요.</p>
-        <button class="btn pri wide" type="submit">소유자에게 참여 요청 보내기</button>
-      </form>
+      <div id="fLoginBox">
+        <form id="fLogin">
+          <label class="fld"><span>이름</span><input id="liEmail" autocomplete="username" required maxlength="20"></label>
+          <label class="fld"><span>비밀번호</span><input id="liPw" type="password" autocomplete="current-password" required></label>
+          <button class="btn pri wide" type="submit">로그인</button>
+          <button class="linkbtn" type="button" id="forgot">비밀번호 찾기</button>
+        </form>
+        <div class="alt">
+          <button class="btn wide gbtn" type="button" id="gLogin"><span class="g" aria-hidden="true">G</span>Google 계정으로 회원 가입</button>
+          <button class="btn wide" type="button" id="toJoin">회원 가입</button>
+        </div>
+      </div>
+      <div id="fJoinBox" hidden>
+        <form id="fJoin">
+          <label class="fld"><span>이름</span><input id="jName" autocomplete="username" required maxlength="20"></label>
+          <label class="fld"><span>이메일 (비밀번호 찾기용)</span><input id="jEmail" type="email" autocomplete="email" required></label>
+          <label class="fld"><span>비밀번호 (4자 이상)</span><input id="jPw" type="password" autocomplete="new-password" required minlength="4"></label>
+          <label class="fld"><span>비밀번호 확인</span><input id="jPw2" type="password" autocomplete="new-password" required minlength="4"></label>
+          <label class="fld"><span>회사명</span><input id="jCompany" autocomplete="organization" required maxlength="40" placeholder="예: OO푸드, OO전자"></label>
+          <label class="fld"><span>희망 권한</span><select id="jRole"><option value="viewer">뷰어 (조회만)</option><option value="editor">편집자 (엑셀 업로드)</option></select></label>
+          <p class="muted" style="margin:-4px 0 12px">로그인은 이름과 비밀번호로 해요. 이메일은 비밀번호를 잊었을 때 재설정 메일을 받는 데만 쓰여요. 같은 이름이 있으면 팀명 등을 붙여 구분해 주세요.</p>
+          <button class="btn pri wide" type="submit">소유자에게 가입 요청 보내기</button>
+        </form>
+        <button class="btn wide" type="button" id="toLogin" style="margin-top:8px">로그인 화면으로</button>
+      </div>
     </div>
+
+    <form id="fReset" hidden>
+      <p class="muted" id="rsText" style="margin-top:-8px">새 비밀번호를 정해 주세요.</p>
+      <label class="fld"><span>새 비밀번호 (4자 이상)</span><input id="rsPw" type="password" autocomplete="new-password" required minlength="4"></label>
+      <label class="fld"><span>새 비밀번호 확인</span><input id="rsPw2" type="password" autocomplete="new-password" required minlength="4"></label>
+      <button class="btn pri wide" type="submit">비밀번호 바꾸기</button>
+      <button class="btn wide" type="button" id="rsBack" style="margin-top:8px">로그인 화면으로</button>
+    </form>
+
+    <div id="fVerify" class="wait" hidden>
+      <div class="ic">✉️</div>
+      <h2>메일함을 확인해 주세요</h2>
+      <p class="muted" id="vfText"></p>
+      <div style="display:grid;gap:8px"><button class="btn pri wide" type="button" id="vfDone">메일의 링크를 눌렀어요</button><button class="btn wide" type="button" id="vfResend">인증 메일 다시 보내기</button><button class="btn wide" type="button" id="vfBack">처음 화면으로</button></div>
+    </div>
+
+    <form id="fProfile" hidden>
+      <p class="muted" id="pfText" style="margin-top:-8px"></p>
+      <label class="fld"><span>이름</span><input id="pfName" autocomplete="name" required maxlength="20"></label>
+      <label class="fld"><span>회사명</span><input id="pfCompany" autocomplete="organization" required maxlength="40" placeholder="예: OO푸드, OO전자"></label>
+      <label class="fld"><span>희망 권한</span><select id="pfRole"><option value="viewer">뷰어 (조회만)</option><option value="editor">편집자 (엑셀 업로드)</option></select></label>
+      <button class="btn pri wide" type="submit">소유자에게 참여 요청 보내기</button>
+      <button class="btn wide" type="button" id="pfBack" style="margin-top:8px">처음 화면으로</button>
+    </form>
 
     <div id="fWait" class="wait" hidden>
       <div class="ic" id="wIc">⏳</div>
       <h2 id="wTitle">승인 대기 중</h2>
       <p class="muted" id="wText">소유자 또는 관리자가 요청을 수락하면 자동으로 입장해요.</p>
-      <button class="btn" type="button" id="wBack">처음 화면으로</button>
+      <div style="display:grid;gap:8px"><button class="btn pri wide" type="button" id="wRetry" hidden>다시 참여 요청하기</button><button class="btn wide" type="button" id="wBack">처음 화면으로</button></div>
     </div>
 
     <div class="amsg" id="amsgA" role="status"></div>
     <div class="demo" id="demoNote">계정과 데이터는 Firebase에 저장돼서 어느 PC에서 접속해도 같은 내용을 봐요. 브라우저 탭을 닫으면 자동으로 로그아웃돼요.</div>
   </div>
 </div>
+
+<dialog class="dlg" id="pwDlg" aria-labelledby="pwDlgT">
+  <form id="fConfirm">
+    <h2 id="pwDlgT">비밀번호 확인</h2>
+    <p id="pwDlgText" style="margin:8px 0 14px"></p>
+    <label class="fld" id="pwDlgPwF"><span>내 비밀번호</span><input id="pwDlgPw" type="password" autocomplete="current-password" required></label>
+    <div style="display:flex;gap:8px"><button class="btn pri wide" type="submit" id="pwDlgGo">확인</button><button class="btn wide" type="button" id="pwDlgX">닫기</button></div>
+    <div class="amsg" id="pwDlgMsg" role="status"></div>
+  </form>
+</dialog>
+<dialog class="dlg" id="acct" aria-labelledby="acctT">
+  <div class="hd"><h2 id="acctT">내 정보 수정</h2><button class="btn sm" type="button" id="acctX">닫기</button></div>
+  <p class="muted" id="acctNow" style="margin:0"></p>
+  <form id="fName">
+    <h3>표시 이름 바꾸기</h3>
+    <label class="fld"><span>새 표시 이름</span><input id="cnName" autocomplete="nickname" required maxlength="20"></label>
+    <label class="fld" id="cnPwF"><span>현재 비밀번호 (본인 확인)</span><input id="cnPw" type="password" autocomplete="current-password" required></label>
+    <p class="muted" style="margin:-4px 0 12px">화면과 회원 목록에 보이는 이름만 바뀌어요. <b>로그인 방법은 그대로</b>예요.</p>
+    <button class="btn pri wide" type="submit">표시 이름 바꾸기</button>
+    <div class="amsg" id="cnMsg" role="status"></div>
+  </form>
+  <hr>
+  <form id="fMail">
+    <h3>비밀번호 찾기용 이메일</h3>
+    <p class="muted" id="mlNow" style="margin:-4px 0 10px"></p>
+    <label class="fld"><span>새 이메일</span><input id="mlNew" type="email" autocomplete="email" required></label>
+    <label class="fld"><span>현재 비밀번호 (본인 확인)</span><input id="mlPw" type="password" autocomplete="current-password" required></label>
+    <p class="muted" style="margin:-4px 0 12px">새 이메일로 확인 메일이 가요. 메일의 링크를 누르면 등록이 끝나요. 로그인은 계속 이름으로 해요.</p>
+    <button class="btn pri wide" type="submit">이메일 등록하기</button>
+    <div class="amsg" id="mlMsg" role="status"></div>
+  </form>
+  <hr id="mlHr">
+  <p class="muted" id="pwGoogle" hidden style="margin:16px 0 0">Google 계정으로 로그인해서 비밀번호는 Google에서 관리해요. 이름을 바꿀 때는 Google 확인 창이 한 번 떠요.</p>
+  <form id="fPw">
+    <h3>비밀번호 바꾸기</h3>
+    <label class="fld"><span>현재 비밀번호</span><input id="cpOld" type="password" autocomplete="current-password" required></label>
+    <label class="fld"><span>새 비밀번호 (4자 이상)</span><input id="cpNew" type="password" autocomplete="new-password" required minlength="4"></label>
+    <label class="fld"><span>새 비밀번호 확인</span><input id="cpNew2" type="password" autocomplete="new-password" required minlength="4"></label>
+    <button class="btn pri wide" type="submit">비밀번호 바꾸기</button>
+    <div class="amsg" id="cpMsg" role="status"></div>
+  </form>
+</dialog>
 
 <div id="app" hidden>
 <div class="wrap">
@@ -110,8 +197,9 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
 </style>
 <header class="top">
   <div><h1>푸드코트 만족도</h1><div class="muted" id="range">데이터를 불러오는 중…</div></div>
-  <div class="who"><span class="nm" id="meName"></span><span class="role" id="meRole"></span><button class="btn sm" type="button" id="goVoc" hidden>고객의 소리</button><button class="btn sm" type="button" id="goMembers" hidden>회원 관리<span class="badge" id="pendCnt" hidden>0</span></button><button class="btn sm" type="button" id="logout">로그아웃</button></div>
+  <div class="who"><span class="nm" id="meName"></span><span class="role" id="meRole"></span><button class="btn sm" type="button" id="goVoc" hidden>고객의 소리</button><button class="btn sm" type="button" id="goMembers" hidden>회원 관리<span class="badge" id="pendCnt" hidden>0</span></button><button class="btn sm" type="button" id="goAcct">내 정보</button><button class="btn sm" type="button" id="logout">로그아웃</button></div>
 </header>
+<div class="xfer" id="xferBox" role="alert" hidden><p id="xferText"></p><div class="acts"><button class="btn sm ok" type="button" id="xferYes">수락</button><button class="btn sm danger" type="button" id="xferNo">거절</button></div></div>
 <div id="dash">
 <div class="drop" id="drop">
   <button class="btn pri" id="pick" type="button">엑셀 업로드</button>
@@ -592,19 +680,20 @@ function fbErr(e){
 
 // ---------- 화면 전환 ----------
 function amsg(t,kind){const m=$('amsgA');m.textContent=t||'';m.className='amsg'+(kind?' '+kind:'')}
+const AUTH_VIEWS={login:'fAuth',join:'fAuth',verify:'fVerify',profile:'fProfile',wait:'fWait',reset:'fReset'};
 function showAuth(view){
   if(!$('app').hidden)window.scrollTo(0,0);document.title='푸드코트 만족도 관리';
-  $('app').hidden=true;$('auth').hidden=false;
-  $('fSetup').hidden=true;$('fAuth').hidden=!(view==='login'||view==='join');$('fWait').hidden=view!=='wait';
-  if(view==='login'||view==='join'){for(const x of document.querySelectorAll('.tabs button'))x.setAttribute('aria-selected',x.dataset.t===view);$('fLogin').hidden=view!=='login';$('fJoin').hidden=view!=='join'}
-  $('alead').textContent=view==='wait'?'참여 요청 상태':'아이디(이름)와 비밀번호로 로그인하거나 참여를 요청하세요.';
+  $('app').hidden=true;$('auth').hidden=false;$('fSetup').hidden=true;
+  for(const id of new Set(Object.values(AUTH_VIEWS)))$(id).hidden=id!==AUTH_VIEWS[view];
+  if(view==='login'||view==='join'){$('fLoginBox').hidden=view!=='login';$('fJoinBox').hidden=view!=='join'}
+  $('alead').textContent={wait:'참여 요청 상태',verify:'이메일 인증',profile:'가입 정보 입력',reset:'비밀번호 재설정'}[view]||(view==='join'?'회원 가입':'이름과 비밀번호로 로그인하세요.');
 }
 function showWait(u){
-  showAuth('wait');
-  if(u.status==='rejected'){$('wIc').textContent='⛔';$('wTitle').textContent='참여 요청이 거절됐어요';$('wText').textContent='다시 요청하려면 처음 화면에서 같은 아이디와 비밀번호로 참여 요청을 보내 주세요.'}
+  showAuth('wait');$('wRetry').hidden=!(u.status==='rejected'||u.status==='none');
+  if(u.status==='rejected'){$('wIc').textContent='⛔';$('wTitle').textContent='참여 요청이 거절됐어요';$('wText').textContent='정보를 고쳐서 다시 요청할 수 있어요.'}
   else if(u.status==='suspended'){$('wIc').textContent='🔒';$('wTitle').textContent='이용이 정지된 계정이에요';$('wText').textContent='정지 해제는 소유자나 관리자에게 문의해 주세요.'}
-  else if(u.status==='none'){$('wIc').textContent='❔';$('wTitle').textContent='등록 정보가 없는 계정이에요';$('wText').textContent='삭제된 계정일 수 있어요. 처음 화면에서 같은 아이디와 비밀번호로 참여 요청을 다시 보내 주세요.'}
-  else{$('wIc').textContent='⏳';$('wTitle').textContent=`${u.name}님, 승인 대기 중이에요`;$('wText').textContent=`희망 권한: ${ROLES[u.want]||'뷰어'} · 요청 ${when(u.requestedAt)} · 소유자나 관리자가 수락하면 자동으로 입장해요.`}
+  else if(u.status==='none'){$('wIc').textContent='❔';$('wTitle').textContent='등록 정보가 없는 계정이에요';$('wText').textContent='삭제된 계정일 수 있어요. 아래 버튼으로 참여 요청을 다시 보내 주세요.'}
+  else{$('wIc').textContent='⏳';$('wTitle').textContent=`${u.name}님, 승인 대기 중이에요`;$('wText').textContent=`회사: ${u.company||u.memo||'—'} · 희망 권한: ${ROLES[u.want]||'뷰어'} · 요청 ${when(u.requestedAt)} · 소유자나 관리자가 수락하면 자동으로 입장해요.`}
 }
 function enterApp(){
   const first=$('app').hidden;
@@ -621,83 +710,215 @@ function enterApp(){
 // ---------- 실시간 구독 ----------
 const subs={};
 function unsub(k){if(subs[k]){subs[k]();delete subs[k]}}
-function stopAll(){for(const k of Object.keys(subs))unsub(k);users=[];st.secrets={};st.days={};if(typeof vStop==='function')vStop()}
+function stopAll(){st.own=null;if(typeof renderXfer==='function')renderXfer();const dl=document.getElementById('acct');if(dl&&dl.open)dl.close();for(const k of Object.keys(subs))unsub(k);users=[];st.secrets={};st.days={};if(typeof vStop==='function')vStop()}
+function startOwner(){
+  if(subs.owner)return;
+  subs.owner=fs.collection('meta').doc('owner').onSnapshot(d=>{
+    st.own=d.exists?d.data():null;
+    // 예전부터 쓰던 소유자 계정: 소유자 기록이 없으면 처음 한 번 만들어요
+    if(!d.exists&&isOwner())fs.collection('meta').doc('owner').set({uid:st.me.id,pending:null,pendingAt:null}).catch(e=>console.warn(e));
+    renderXfer();if(!$('mpage').hidden)renderMembers();
+  },e=>console.warn(e));
+}
 function startData(){
+  startOwner();
   if(subs.months)return;
   subs.months=fs.collection('months').onSnapshot(q=>{
     const next={};q.forEach(d=>{const v=d.data()||{};for(const [k,x] of Object.entries(v.days||{}))if(x&&Array.isArray(x.rows))next[k]=x});
     st.days=next;if(!$('app').hidden){render();if(!$('vpage').hidden)renderVocList()}
   },e=>say('데이터를 불러오지 못했어요: '+fbErr(e),true));
 }
+// 소유자: 예전 방식 회원의 이름을 logins에 기록해서 같은 이름으로 새로 가입하지 못하게 해요
+let filled=false;
+async function backfill(){
+  if(filled||!isOwner())return;filled=true;
+  for(const u of users){if(u.via==='google'||u.via==='id'&&u.loginName)continue;const n=u.loginName||u.name;if(!n)continue;
+    const d=await loginsRef(n).get().catch(()=>null);if(d&&!d.exists)await loginsRef(n).set({uid:u.id,email:enc(n),name:n}).catch(()=>{})}
+}
 function startManage(){
   if(can('manage')&&!subs.members){
-    subs.members=fs.collection('members').onSnapshot(q=>{users=q.docs.map(d=>({id:d.id,...d.data()}));renderMembers();renderAdmin()},e=>console.warn(e));
+    subs.members=fs.collection('members').onSnapshot(q=>{users=q.docs.map(d=>({id:d.id,...d.data()}));renderMembers();renderAdmin();backfill()},e=>console.warn(e));
   }
   if(!can('manage')){unsub('members');users=st.me?[st.me]:[]}
+  if(!(st.me&&st.me.role==='owner')){unsub('secrets');st.secrets={}}
   if(st.me&&st.me.role==='owner'&&!subs.secrets){
     subs.secrets=fs.collection('secrets').onSnapshot(q=>{const m={};q.forEach(d=>m[d.id]=d.data());st.secrets=m;if(!$('mpage').hidden)renderMembers()},e=>console.warn(e));
   }
 }
-let joining=false;
+// 예전 방식(아이디→가짜 이메일) 계정인지, Google 계정인지
+const isLegacy=u=>!!u&&/@fcsat\.app$/.test(u.email||'');
+// 이름 → 로그인 정보(logins 컬렉션). 문서 이름은 이름을 바꾼 값이라 이름이 그대로 드러나지 않아요
+const lkey=n=>enc(n).split('@')[0];
+// 비밀번호는 보통 뒤에 #fcsat을 붙여 저장하지만, 메일로 재설정한 비밀번호(6자 이상)는 그대로 저장돼요
+const pwList=p=>p.length>=6?[pwx(p),p]:[pwx(p)];
+const loginsRef=n=>fs.collection('logins').doc(lkey(n));
+async function lookup(n){try{const d=await loginsRef(n).get();return d.exists?d.data():null}catch{return null}}
+const maskMail=m=>{const [a,b]=String(m).split('@');return (a.length<=2?a[0]+'*':a.slice(0,2)+'*'.repeat(Math.min(6,a.length-2)))+'@'+b};
+const isGoogle=u=>!!u&&(u.providerData||[]).some(p=>p.providerId==='google.com')&&!(u.providerData||[]).some(p=>p.providerId==='password');
+let draft=null; // 이메일 가입 때 입력한 이름·회사명·희망 권한 (인증 끝나면 요청으로 보내요)
+function showProfile(fu,prev){
+  showAuth('profile');
+  $('pfText').textContent=`${fu.email} 계정으로 참여 요청을 보내요. 이름과 회사명을 확인해 주세요.`;
+  $('pfName').value=(prev&&prev.name)||fu.displayName||'';$('pfCompany').value=(prev&&(prev.company||prev.memo))||'';
+  $('pfRole').value=prev&&prev.want==='editor'?'editor':'viewer';
+}
+function showVerify(fu){
+  showAuth('verify');
+  $('vfText').textContent=`${fu.email} 으로 인증 메일을 보냈어요. 메일의 링크를 누른 뒤 아래 버튼을 눌러 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.`;
+}
+async function sendRequest(fu,p){
+  const req={name:p.name,loginName:isGoogle(fu)?'':(p.loginName||p.name),company:p.company,memo:'',email:isLegacy(fu)?'':(fu.email||''),via:isGoogle(fu)?'google':'id',role:null,want:p.want==='editor'?'editor':'viewer',status:'pending',requestedAt:nowIso(),decidedAt:null,decidedBy:null};
+  await fs.collection('members').doc(fu.uid).set(req);
+}
+let reRequest=false,joining=false;
 function watchMe(fu){
   unsub('me');
   subs.me=fs.collection('members').doc(fu.uid).onSnapshot(async d=>{
     if(!d.exists){
+      st.me=null;unsub('months');unsub('members');
       if(fu.email===OWNER_EMAIL){
+        // 처음 설치할 때만: 소유자가 아직 없으면 예전 「이정우」 계정을 소유자로 등록. 소유자가 있으면(넘긴 뒤 등) 하지 않아요
+        const om=await fs.collection('meta').doc('owner').get().catch(()=>null);
+        if(om&&om.exists&&om.data().uid&&om.data().uid!==fu.uid){showWait({status:'none'});return}
+        await fs.collection('meta').doc('owner').set({uid:fu.uid,pending:null,pendingAt:null}).catch(()=>{});
         await fs.collection('members').doc(fu.uid).set({name:OWNER_NAME,role:'owner',want:'owner',status:'approved',memo:'',requestedAt:nowIso(),decidedAt:nowIso(),decidedBy:null}).catch(e=>amsg('소유자 등록 실패: '+fbErr(e),'err'));
         return;
       }
-      if(joining)return;
-      st.me=null;unsub('months');unsub('members');showWait({status:'none'});return;
+      if(draft){const p=draft;draft=null;try{await sendRequest(fu,p)}catch(e){amsg('요청 실패: '+fbErr(e),'err');showProfile(fu,p)}return}
+      if(!isGoogle(fu)){if(joining)return;showWait({status:'none'});return}
+      showProfile(fu,null);return;
     }
     st.me={id:fu.uid,...d.data()};
-    if(st.me.status==='approved'){startData();startManage();enterApp()}
-    else{unsub('months');unsub('members');unsub('secrets');showWait(st.me)}
+    if(st.me.status==='approved'){reRequest=false;startData();startManage();enterApp()}
+    else{unsub('months');unsub('members');unsub('secrets');unsub('owner');st.own=null;renderXfer();
+      if(reRequest&&(st.me.status==='rejected'))showProfile(fu,st.me);else showWait(st.me)}
   },e=>amsg('계정 정보를 불러오지 못했어요: '+fbErr(e),'err'));
 }
 
-// ---------- 로그인 / 참여 요청 ----------
-for(const x of document.querySelectorAll('.tabs button'))x.onclick=()=>{amsg('');showAuth(x.dataset.t)};
+// ---------- 로그인 / 회원 가입 ----------
+$('toJoin').onclick=()=>{amsg('');showAuth('join')};$('toLogin').onclick=()=>{amsg('');showAuth('login')};
+
 const busy=(f,on)=>{const btn=f.querySelector('button[type=submit]');btn.disabled=on;btn.style.opacity=on?.5:1};
+const badLogin=c=>['user-not-found','wrong-password','invalid-credential','invalid-login','invalid-email'].some(k=>c.includes(k));
+async function googleIn(){
+  if(!FB_OK)return;amsg('Google 로그인 창을 여는 중…');
+  try{const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(pv);amsg('')}
+  catch(err){const c=err.code||'';
+    if(c.includes('popup-closed')||c.includes('cancelled-popup'))amsg('');
+    else if(c.includes('popup-blocked'))amsg('팝업이 막혔어요. 브라우저 주소창 오른쪽의 팝업 차단 표시를 눌러 허용해 주세요.','err');
+    else if(c.includes('account-exists-with-different-credential'))amsg('이 이메일은 이미 비밀번호로 가입돼 있어요. 이메일과 비밀번호로 로그인해 주세요.','err');
+    else amsg(fbErr(err),'err')}
+}
+$('gLogin').onclick=googleIn;
 $('fLogin').onsubmit=async e=>{
   e.preventDefault();if(!FB_OK)return;
-  const n=$('liName').value.trim(),p=$('liPw').value;if(!n||!p)return;
+  const n=$('liEmail').value.trim(),p=$('liPw').value;if(!n||!p)return;
   busy(e.target,true);amsg('로그인 중…');
-  try{await auth.signInWithEmailAndPassword(enc(n),pwx(p));$('liPw').value='';amsg('')}
+  // 이메일을 등록한 회원은 그 이메일로, 아니면 예전 방식으로 로그인해요
+  const L=await lookup(n),tries=[...new Set([L&&L.email,L&&L.prev,enc(n)].filter(Boolean))];
+  let last=null;
+  outer:for(const m of tries)for(const pw of pwList(p)){try{await auth.signInWithEmailAndPassword(m,pw);last=null;break outer}catch(err){last=err;if(!badLogin(err.code||''))break outer}}
+  try{if(last)throw last;$('liPw').value='';amsg('')}
   catch(err){
     const c=err.code||'';
-    if(n===OWNER_NAME&&(c.includes('user-not-found')||c.includes('invalid-credential')||c.includes('invalid-login'))){
-      // 소유자 첫 로그인: 계정이 없으면 이 비밀번호로 소유자 계정을 만들어요
-      try{await auth.createUserWithEmailAndPassword(enc(n),pwx(p));$('liPw').value='';amsg('소유자 계정을 만들었어요.','ok')}
-      catch(e2){amsg((e2.code||'').includes('email-already-in-use')?'아이디 또는 비밀번호가 맞지 않아요.':fbErr(e2),'err')}
-    }else if(c.includes('user-not-found')||c.includes('wrong-password')||c.includes('invalid-credential')||c.includes('invalid-login')||c.includes('invalid-email'))amsg('아이디 또는 비밀번호가 맞지 않아요. 처음이면 「참여 요청」 탭을 이용하세요.','err');
-    else amsg(fbErr(err),'err');
+    if(n===OWNER_NAME&&!L&&(c.includes('user-not-found')||c.includes('invalid-credential')||c.includes('invalid-login'))){
+      // 처음 설치: 소유자 계정이 없으면 만들어요 (소유자가 이미 있으면 서버 규칙이 막아요)
+      try{await auth.createUserWithEmailAndPassword(enc(n),pwx(p));$('liPw').value='';amsg('')}
+      catch(e2){amsg((e2.code||'').includes('email-already-in-use')?'이름 또는 비밀번호가 맞지 않아요.':fbErr(e2),'err')}
+    }else amsg(badLogin(c)?'이름 또는 비밀번호가 맞지 않아요. 처음이면 아래 「회원 가입」을 눌러 주세요.':fbErr(err),'err');
   }finally{busy(e.target,false)}
 };
 $('fJoin').onsubmit=async e=>{
   e.preventDefault();if(!FB_OK)return;
-  const n=$('jName').value.trim(),p=$('jPw').value;
-  if(!n)return amsg('아이디(이름)를 입력하세요.','err');if(n===OWNER_NAME)return amsg('사용할 수 없는 아이디예요.','err');
+  const n=$('jName').value.trim(),m=$('jEmail').value.trim().toLowerCase(),p=$('jPw').value,co=$('jCompany').value.trim(),want=$('jRole').value;
+  if(!n)return amsg('이름을 입력하세요.','err');if(n===OWNER_NAME)return amsg('사용할 수 없는 이름이에요.','err');
+  if(!m||!m.includes('@'))return amsg('이메일을 입력하세요.','err');if(!co)return amsg('회사명을 입력하세요.','err');
   if(p.length<4)return amsg('비밀번호는 4자 이상이에요.','err');if(p!==$('jPw2').value)return amsg('비밀번호 확인이 달라요.','err');
-  busy(e.target,true);amsg('요청 보내는 중…');joining=true;
-  const req={name:n,role:null,want:$('jRole').value,status:'pending',memo:$('jMemo').value.trim(),requestedAt:nowIso(),decidedAt:null,decidedBy:null};
+  busy(e.target,true);amsg('요청 보내는 중…');
   try{
-    let cred;
-    try{cred=await auth.createUserWithEmailAndPassword(enc(n),pwx(p))}
-    catch(err){
-      if(!(err.code||'').includes('email-already-in-use'))throw err;
-      try{cred=await auth.signInWithEmailAndPassword(enc(n),pwx(p))}catch{joining=false;busy(e.target,false);return amsg('이미 사용 중인 아이디예요. 다른 아이디를 쓰거나 로그인해 주세요.','err')}
+    const L=await lookup(n);
+    if(L){
+      // 거절·삭제된 뒤 같은 이름·비밀번호로 다시 요청하는 경우
+      let cred=null;for(const x of [L.email,L.prev].filter(Boolean)){for(const pw of pwList(p)){try{cred=await auth.signInWithEmailAndPassword(x,pw);break}catch{}}if(cred)break}
+      if(!cred)return amsg('이미 사용 중인 이름이에요. 다른 이름을 쓰거나 로그인해 주세요.','err');
       const cur=await fs.collection('members').doc(cred.user.uid).get();
-      if(cur.exists&&cur.data().status!=='rejected'){joining=false;busy(e.target,false);amsg('이미 등록된 아이디예요. 진행 상태를 보여드릴게요.','ok');watchMe(cred.user);return}
+      if(cur.exists&&cur.data().status!=='rejected'){amsg('이미 가입된 이름이에요. 진행 상태를 보여드릴게요.','ok');return}
+      await sendRequest(cred.user,{name:n,loginName:n,company:co,want});
+      $('fJoin').reset();amsg('');return;
     }
-    const uid=cred.user.uid;
-    await fs.collection('members').doc(uid).set(req);
-    await fs.collection('secrets').doc(uid).set({pv:p}).catch(()=>{});
-    $('jPw').value=$('jPw2').value='';
+    joining=true;
+    let cred;
+    try{cred=await auth.createUserWithEmailAndPassword(m,pwx(p))}
+    catch(err){const c=err.code||'';
+      if(c.includes('email-already-in-use'))return amsg('이미 다른 회원이 쓰는 이메일이에요. 다른 이메일을 넣어 주세요.','err');
+      if(c.includes('invalid-email'))return amsg('이메일 주소 모양이 올바르지 않아요.','err');
+      throw err}
+    try{await loginsRef(n).set({uid:cred.user.uid,email:m,name:n})}
+    catch(err){await cred.user.delete().catch(()=>{});return amsg('이미 사용 중인 이름이에요. 다른 이름을 써 주세요.','err')}
+    await sendRequest(cred.user,{name:n,loginName:n,company:co,want});
+    await fs.collection('secrets').doc(cred.user.uid).set({pv:p}).catch(()=>{});
+    $('fJoin').reset();amsg('');
   }catch(err){amsg('요청 실패: '+fbErr(err),'err')}
   finally{joining=false;busy(e.target,false);if(auth.currentUser)watchMe(auth.currentUser)}
 };
-$('wBack').onclick=()=>{auth&&auth.signOut()};
+// ---------- 비밀번호 찾기 ----------
+$('forgot').onclick=async()=>{
+  const n=$('liEmail').value.trim();
+  if(!n)return amsg('위 이름 칸에 이름을 먼저 입력하고 「비밀번호 찾기」를 눌러 주세요.','err');
+  const L=await lookup(n);
+  if(!L||!L.email||/@fcsat\.app$/.test(L.email))return amsg('이 이름으로 등록된 이메일이 없어요. 소유자에게 비밀번호 확인이나 초기화를 요청해 주세요.','err');
+  try{auth.languageCode='ko';await auth.sendPasswordResetEmail(L.email,{url:location.origin+location.pathname})}catch(err){if(!badLogin(err.code||''))return amsg(fbErr(err),'err')}
+  amsg(`등록된 이메일(${maskMail(L.email)})로 비밀번호 재설정 메일을 보냈어요. 메일의 링크를 눌러 새 비밀번호(6자 이상)를 정한 뒤, 이 화면에서 이름과 새 비밀번호로 로그인하세요. 메일이 안 보이면 스팸함도 확인해 주세요.`,'ok');
+};
+// 메일의 링크를 누르면 이 화면에서 새 비밀번호를 정해요 (#fcsat 규칙을 맞추기 위해)
+let rsCode=null;
+async function checkReset(){
+  const q=new URLSearchParams(location.search),mode=q.get('mode'),code=q.get('oobCode');
+  if(!code||!FB_OK)return false;
+  // 이메일 등록 확인 링크 (내 정보 → 비밀번호 찾기용 이메일)
+  if(['verifyAndChangeEmail','verifyEmail','recoverEmail'].includes(mode)){
+    history.replaceState(null,'',location.pathname);
+    try{await auth.applyActionCode(code);if(auth.currentUser)await auth.currentUser.reload().catch(()=>{});amsg(mode==='recoverEmail'?'이메일을 원래대로 되돌렸어요.':'이메일 확인이 끝났어요. 이제 비밀번호를 잊으면 이 이메일로 찾을 수 있어요.','ok')}
+    catch{amsg('링크가 만료됐거나 이미 사용됐어요. 「내 정보」에서 다시 등록해 주세요.','err')}
+    return true;
+  }
+  if(mode!=='resetPassword')return false;
+  rsCode=q.get('oobCode');showAuth('reset');amsg('');
+  try{const m=await auth.verifyPasswordResetCode(rsCode);$('rsText').textContent=`${maskMail(m)} 계정의 새 비밀번호를 정해 주세요.`}
+  catch{rsCode=null;$('rsText').textContent='링크가 만료됐거나 이미 사용됐어요. 로그인 화면에서 「비밀번호 찾기」를 다시 눌러 주세요.'}
+  return true;
+}
+window.addEventListener('popstate',checkReset);
+$('fReset').onsubmit=async e=>{
+  e.preventDefault();if(!rsCode)return;
+  const p=$('rsPw').value;
+  if(p.length<4)return amsg('비밀번호는 4자 이상이에요.','err');if(p!==$('rsPw2').value)return amsg('비밀번호 확인이 달라요.','err');
+  busy(e.target,true);
+  try{await auth.confirmPasswordReset(rsCode,pwx(p));rsCode=null;history.replaceState(null,'',location.pathname);$('fReset').reset();showAuth('login');amsg('비밀번호를 바꿨어요. 이름과 새 비밀번호로 로그인하세요.','ok')}
+  catch(err){amsg((err.code||'').includes('expired')||(err.code||'').includes('invalid-action')?'링크가 만료됐어요. 「비밀번호 찾기」를 다시 눌러 주세요.':fbErr(err),'err')}
+  finally{busy(e.target,false)}
+};
+$('rsBack').onclick=()=>{rsCode=null;history.replaceState(null,'',location.pathname);showAuth('login');amsg('')};
+$('vfDone').onclick=async()=>{
+  const u=auth.currentUser;if(!u)return;
+  try{await u.reload();if(!auth.currentUser.emailVerified)return amsg('아직 인증이 확인되지 않았어요. 메일의 링크를 눌렀는지 확인해 주세요.','err');
+    await auth.currentUser.getIdToken(true);amsg('인증됐어요.','ok');watchMe(auth.currentUser)}
+  catch(err){amsg(fbErr(err),'err')}
+};
+$('vfResend').onclick=async()=>{
+  try{auth.languageCode='ko';await auth.currentUser.sendEmailVerification();amsg('인증 메일을 다시 보냈어요.','ok')}catch(err){amsg(fbErr(err),'err')}
+};
+$('fProfile').onsubmit=async e=>{
+  e.preventDefault();const fu=auth.currentUser;if(!fu)return;
+  const p={name:$('pfName').value.trim(),company:$('pfCompany').value.trim(),want:$('pfRole').value};
+  if(!p.name)return amsg('이름을 입력하세요.','err');if(!p.company)return amsg('회사명을 입력하세요.','err');
+  busy(e.target,true);amsg('요청 보내는 중…');
+  try{reRequest=false;await sendRequest(fu,p);amsg('')}catch(err){amsg('요청 실패: '+fbErr(err),'err')}
+  finally{busy(e.target,false)}
+};
+$('wRetry').onclick=()=>{const fu=auth.currentUser;if(!fu)return;reRequest=true;showProfile(fu,st.me)};
+for(const id of ['wBack','vfBack','pfBack'])$(id).onclick=()=>{draft=null;amsg('');auth&&auth.signOut()};
+
 function showView(){
   const h=location.hash,m=h==='#members'&&can('manage'),v=h==='#voc'&&!!st.me&&st.me.status==='approved';
   $('dash').hidden=m||v;$('mpage').hidden=!m;$('vpage').hidden=!v;
@@ -711,6 +932,83 @@ $('goMembers').onclick=()=>{location.hash=location.hash==='#members'?'':'members
 $('backDash').onclick=()=>{location.hash='';window.scrollTo(0,0)};
 window.addEventListener('hashchange',()=>{if(!$('app').hidden)showView()});
 $('logout').onclick=()=>{if(location.hash)history.replaceState(null,'',location.pathname);st.sel.clear();auth&&auth.signOut()};
+
+// ---------- 내 정보 수정 (아이디·비밀번호) ----------
+function acMsg(id,t,kind){const m=$(id);m.textContent=t||'';m.className='amsg'+(kind?' '+kind:'')}
+// 로그인 아이디는 Firebase 이메일에서 되살려요
+function loginId(){if(st.me&&st.me.loginName)return st.me.loginName;try{const h=auth.currentUser.email.slice(1).split('@')[0];return new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x=>parseInt(x,16))))}catch{return '—'}}
+const loginLabel=()=>{const u=auth.currentUser;return isGoogle(u)?`Google ${u.email}`:`이름 ${loginId()}`};
+function acNow(){if(!st.me)return;const g=isGoogle(auth.currentUser);
+  $('acctNow').textContent=`로그인: ${loginLabel()} · 표시 이름: ${st.me.name} · 권한: ${ROLES[st.me.role]||'—'}`;
+  $('fPw').hidden=g;$('pwGoogle').hidden=!g;$('fMail').hidden=g;$('mlHr').hidden=g;
+  const em=auth.currentUser.email||'';$('mlNow').textContent=isLegacy(auth.currentUser)?'아직 등록된 이메일이 없어요. 등록해 두면 비밀번호를 잊었을 때 스스로 찾을 수 있어요.':`지금 등록된 이메일: ${em}`;
+  $('cnPwF').hidden=g;$('cnPw').required=!g}
+$('goAcct').onclick=()=>{
+  for(const f of ['fName','fPw','fMail'])$(f).reset();acMsg('cnMsg','');acMsg('cpMsg','');acMsg('mlMsg','');acNow();
+  $('acct').showModal();
+};
+$('acctX').onclick=()=>$('acct').close();
+$('acct').addEventListener('close',()=>{for(const f of ['fName','fPw','fMail'])$(f).reset()});
+// 본인 확인: 현재 비밀번호로 다시 로그인 확인
+// 예전 아이디 계정은 비밀번호 뒤에 #fcsat을 붙여 저장돼 있어요
+const pwOf=(u,p)=>pwx(p);
+async function reauth(p){
+  const u=auth.currentUser;
+  if(isGoogle(u)){
+    try{await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());return}
+    catch(e){const c=e.code||'';throw new Error(c.includes('popup-closed')||c.includes('cancelled')?'Google 확인 창이 닫혔어요. 다시 해 주세요.':c.includes('user-mismatch')?'지금 로그인한 Google 계정으로 확인해 주세요.':fbErr(e))}
+  }
+  let last=null;
+  for(const pw of pwList(p)){try{await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));return}catch(e){last=e;const c=e.code||'';if(!(c.includes('wrong-password')||c.includes('invalid-credential')||c.includes('invalid-login')))break}}
+  {const e=last;const c=e.code||'';throw new Error(c.includes('wrong-password')||c.includes('invalid-credential')||c.includes('invalid-login')?'현재 비밀번호가 맞지 않아요.':fbErr(e))}
+}
+$('fName').onsubmit=async e=>{
+  e.preventDefault();if(!FB_OK||!st.me)return;
+  const n=$('cnName').value.trim(),p=$('cnPw').value,u=auth.currentUser;
+  if(!n)return acMsg('cnMsg','새 표시 이름을 입력하세요.','err');
+  if(n===st.me.name)return acMsg('cnMsg','지금 표시 이름과 같아요.','err');
+  if(users.some(x=>x.id!==st.me.id&&x.name===n)||(n===OWNER_NAME&&st.me.role!=='owner'))return acMsg('cnMsg','다른 회원이 쓰는 이름이에요.','err');
+  busy(e.target,true);acMsg('cnMsg','바꾸는 중…');
+  try{
+    await reauth(p);
+    await fs.collection('members').doc(u.uid).update({name:n});
+    st.me.name=n;$('meName').textContent=n+'님';acNow();$('fName').reset();
+    acMsg('cnMsg',`표시 이름을 「${n}」(으)로 바꿨어요. 로그인 방법은 그대로예요.`,'ok');
+  }catch(err){acMsg('cnMsg',err.code?fbErr(err):err.message,'err')}
+  finally{busy(e.target,false)}
+};
+$('fMail').onsubmit=async e=>{
+  e.preventDefault();if(!FB_OK||!st.me)return;
+  const m=$('mlNew').value.trim().toLowerCase(),u=auth.currentUser,ln=loginId();
+  if(!m.includes('@'))return acMsg('mlMsg','이메일을 입력하세요.','err');
+  if(m===u.email)return acMsg('mlMsg','지금 등록된 이메일과 같아요.','err');
+  busy(e.target,true);acMsg('mlMsg','보내는 중…');
+  try{
+    await reauth($('mlPw').value);
+    try{auth.languageCode='ko';await u.verifyBeforeUpdateEmail(m)}
+    catch(err){if((err.code||'').includes('email-already-in-use'))throw new Error('이미 다른 회원이 쓰는 이메일이에요.');throw err}
+    // 확인 전에도 로그인되도록 지금 이메일을 함께 기록해요
+    await loginsRef(ln).set({uid:u.uid,email:m,prev:u.email,name:ln});
+    if(!st.me.loginName)await fs.collection('members').doc(u.uid).update({loginName:ln}).catch(()=>{});
+    $('fMail').reset();acMsg('mlMsg',`${m} 으로 확인 메일을 보냈어요. 메일의 링크를 누르면 등록이 끝나요.`,'ok');
+  }catch(err){acMsg('mlMsg',err.code?fbErr(err):err.message,'err')}
+  finally{busy(e.target,false)}
+};
+$('fPw').onsubmit=async e=>{
+  e.preventDefault();if(!FB_OK||!st.me)return;
+  const o=$('cpOld').value,p=$('cpNew').value,u=auth.currentUser;
+  if(p.length<4)return acMsg('cpMsg','새 비밀번호는 4자 이상이에요.','err');
+  if(p!==$('cpNew2').value)return acMsg('cpMsg','새 비밀번호 확인이 달라요.','err');
+  if(p===o)return acMsg('cpMsg','지금 비밀번호와 같아요.','err');
+  busy(e.target,true);acMsg('cpMsg','바꾸는 중…');
+  try{
+    await reauth(o);
+    await u.updatePassword(pwOf(u,p));
+    if(st.me.role!=='owner')await fs.collection('secrets').doc(u.uid).set({pv:p}).catch(()=>{});
+    $('fPw').reset();acMsg('cpMsg','비밀번호를 바꿨어요. 다음부터 새 비밀번호로 로그인하세요.','ok');
+  }catch(err){acMsg('cpMsg',err.code?fbErr(err):err.message,'err')}
+  finally{busy(e.target,false)}
+};
 
 // ---------- 데이터 저장 (월 단위 문서) ----------
 async function pushDays(dates){
@@ -734,8 +1032,10 @@ const isOwner=()=>!!st.me&&st.me.role==='owner'&&st.me.status==='approved';
 const canTouch=u=>!!u&&u.id!==st.me.id&&u.role!=='owner'&&(isOwner()||u.role==='editor'||u.role==='viewer'||!u.role);
 function roleOpts(cur){return(isOwner()?['admin','editor','viewer']:['editor','viewer']).map(r=>`<option value="${r}"${r===cur?' selected':''}>${ROLES[r]}</option>`).join('')}
 const reveal=new Set();
+const loginOf=u=>`<span class="sub2">${u.email?(u.via==='google'?'Google · ':'')+esc(u.email):'이름 로그인'}</span>`;
 function pwCell(u){
   if(u.role==='owner')return '<span class="muted">본인 설정</span>';
+  if(u.via==='google')return '<span class="muted">Google 계정</span>';
   const pv=(st.secrets[u.id]||{}).pv;if(!pv)return '<span class="muted">확인 불가</span>';
   const on=reveal.has(u.id);
   return `<span class="pw">${on?esc(pv):'••••'}</span> <button class="btn sm" data-pw="${u.id}">${on?'숨기기':'보기'}</button>`;
@@ -747,18 +1047,20 @@ function renderMembers(){
   if(!ok)return;
   const own=isOwner();
   $('memSub').textContent=`이용 ${users.filter(u=>u.status==='approved').length}명 · 정지 ${users.filter(u=>u.status==='suspended').length}명 · 대기 ${pend.length}명`;
-  $('memRule').innerHTML=own?'<b>소유자</b> · 권한 지정(관리자·편집자·뷰어) · 요청 승인/거절 · 비밀번호 조회 · 회원 정지 · 회원 삭제':'<b>관리자</b> · 권한 지정(편집자·뷰어) · 요청 승인/거절 · 회원 정지 (편집자·뷰어 대상)';
-  $('reqTab').innerHTML=pend.length?`<table class="stack"><thead><tr><th>아이디(이름)</th>${own?'<th>비밀번호</th>':''}<th>희망 권한</th><th>소속 / 메모</th><th>요청 시각</th><th>부여할 권한</th><th>처리</th></tr></thead><tbody>${pend.map(u=>`<tr><td><b>${esc(u.name)}</b></td>${own?`<td>${pwCell(u)}</td>`:''}<td>${ROLES[u.want]||'뷰어'}</td><td style="white-space:normal;min-width:8em">${esc(u.memo)||'—'}</td><td>${when(u.requestedAt)}</td><td><select data-rsel="${u.id}" aria-label="${esc(u.name)} 권한">${roleOpts(u.want==='editor'?'editor':'viewer')}</select></td><td><div class="acts"><button class="btn sm ok" data-ok="${u.id}">승인</button><button class="btn sm danger" data-no="${u.id}">거절</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="muted">새 참여 요청이 없어요.</p>';
+  $('memRule').innerHTML=own?'<b>소유자</b> · 권한 지정(관리자·편집자·뷰어) · 요청 승인/거절 · 비밀번호 조회 · 회원 정지 · 회원 삭제 · 소유자 넘기기 (받는 사람이 수락하면 넘어가고, 나는 관리자가 돼요)':'<b>관리자</b> · 권한 지정(편집자·뷰어) · 요청 승인/거절 · 회원 정지 (편집자·뷰어 대상)';
+  $('reqTab').innerHTML=pend.length?`<table class="stack"><thead><tr><th>이름 / 로그인</th>${own?'<th>비밀번호</th>':''}<th>희망 권한</th><th>회사</th><th>요청 시각</th><th>부여할 권한</th><th>처리</th></tr></thead><tbody>${pend.map(u=>`<tr><td><b>${esc(u.name)}</b>${loginOf(u)}</td>${own?`<td>${pwCell(u)}</td>`:''}<td>${ROLES[u.want]||'뷰어'}</td><td style="white-space:normal;min-width:8em">${esc(u.company||u.memo)||'—'}</td><td>${when(u.requestedAt)}</td><td><select data-rsel="${u.id}" aria-label="${esc(u.name)} 권한">${roleOpts(u.want==='editor'?'editor':'viewer')}</select></td><td><div class="acts"><button class="btn sm ok" data-ok="${u.id}">승인</button><button class="btn sm danger" data-no="${u.id}">거절</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="muted">새 참여 요청이 없어요.</p>';
   const ord={owner:0,admin:1,editor:2,viewer:3};
   const rest=users.filter(u=>u.status!=='pending').sort((x,y)=>(ord[x.role]??9)-(ord[y.role]??9)||x.name.localeCompare(y.name));
-  $('memTab').innerHTML=`<table class="stack"><thead><tr><th>아이디(이름)</th>${own?'<th>비밀번호</th>':''}<th>권한</th><th>상태</th><th>소속 / 메모</th><th>요청일</th><th>처리자 · 처리일</th><th>관리</th></tr></thead><tbody>${rest.map(u=>{
+  $('memTab').innerHTML=`<table class="stack"><thead><tr><th>이름 / 로그인</th>${own?'<th>비밀번호</th>':''}<th>권한</th><th>상태</th><th>회사</th><th>요청일</th><th>처리자 · 처리일</th><th>관리</th></tr></thead><tbody>${rest.map(u=>{
     const self=u.id===st.me.id,t=canTouch(u);
     const roleCell=t&&u.status==='approved'?`<select data-chg="${u.id}" aria-label="${esc(u.name)} 권한 변경">${roleOpts(u.role)}</select>`:(u.role?`<span class="role ${u.role}">${ROLES[u.role]}</span>`:'—');
     const acts=[];
     if(t&&u.status==='approved')acts.push(`<button class="btn sm" data-sus="${u.id}">정지</button>`);
     if(t&&u.status==='suspended')acts.push(`<button class="btn sm" data-uns="${u.id}">정지 해제</button>`);
+    const pend_=st.own&&st.own.pending===u.id&&xferLive(st.own);
+    if(own&&!self&&u.status==='approved'&&u.role!=='owner')acts.push(pend_?`<span class="muted">수락 대기</span><button class="btn sm" data-xc="${u.id}">넘기기 취소</button>`:`<button class="btn sm" data-xf="${u.id}">소유자 넘기기</button>`);
     if(own&&!self&&u.role!=='owner')acts.push(`<button class="btn sm danger" data-del="${u.id}">회원 삭제</button>`);
-    return `<tr${u.status==='suspended'?' class="susp"':''}><td><b>${esc(u.name)}</b>${self?' <span class="muted">(나)</span>':''}</td>${own?`<td>${pwCell(u)}</td>`:''}<td>${roleCell}</td><td class="st-${u.status}">${ST[u.status]||esc(u.status)}</td><td style="white-space:normal;min-width:7em">${esc(u.memo)||'—'}</td><td>${when(u.requestedAt)}</td><td>${u.decidedBy?esc(userName(u.decidedBy)):'—'} · ${u.decidedAt?when(u.decidedAt):'—'}</td><td><div class="acts">${acts.join('')||'—'}</div></td></tr>`}).join('')}</tbody></table>`;
+    return `<tr${u.status==='suspended'?' class="susp"':''}><td><b>${esc(u.name)}</b>${self?' <span class="muted">(나)</span>':''}${loginOf(u)}</td>${own?`<td>${pwCell(u)}</td>`:''}<td>${roleCell}</td><td class="st-${u.status}">${ST[u.status]||esc(u.status)}</td><td style="white-space:normal;min-width:7em">${esc(u.company||u.memo)||'—'}</td><td>${when(u.requestedAt)}</td><td>${u.decidedBy?esc(userName(u.decidedBy)):'—'} · ${u.decidedAt?when(u.decidedAt):'—'}</td><td><div class="acts">${acts.join('')||'—'}</div></td></tr>`}).join('')}</tbody></table>`;
 }
 async function decide(id,patch){
   const u=users.find(x=>x.id===id);
@@ -775,9 +1077,61 @@ $('members').onclick=e=>{
   else if(d.sus){if(confirmBtn(b,'정지 확인'))decide(d.sus,{status:'suspended'})}
   else if(d.uns){decide(d.uns,{status:'approved'})}
   else if(d.pw){if(!isOwner())return;reveal.has(d.pw)?reveal.delete(d.pw):reveal.add(d.pw);renderMembers()}
+  else if(d.xf){if(!isOwner())return;offerOwner(d.xf)}
+  else if(d.xc){if(!isOwner())return;cancelOwner()}
   else if(d.del){if(!isOwner())return;if(confirmBtn(b,'삭제 확인'))removeMember(d.del).catch(e=>{$('memSub').textContent='삭제 실패: '+fbErr(e)})}
 };
 $('members').onchange=e=>{const s_=e.target;if(s_.dataset.chg)decide(s_.dataset.chg,{role:s_.value})};
+
+// ---------- 소유자 넘기기 ----------
+// 넘기는 사람·받는 사람 모두 비밀번호를 다시 확인하고, 요청은 24시간 뒤 자동 무효
+st.own=null;
+const XFER_MS=24*3600e3;
+const tsMs=t=>t&&typeof t.toMillis==='function'?t.toMillis():(t?new Date(t).getTime():0);
+const xferLive=o=>!!(o&&o.pending&&tsMs(o.pendingAt)&&Date.now()-tsMs(o.pendingAt)<XFER_MS);
+let pwAct=null;
+function askPw(text,go,act){pwAct=act;$('fConfirm').reset();const g=isGoogle(auth.currentUser);$('pwDlgPwF').hidden=g;$('pwDlgPw').required=!g;$('pwDlgT').textContent=g?'Google 계정 확인':'비밀번호 확인';$('pwDlgText').textContent=text+(g?' 확인을 누르면 Google 확인 창이 떠요.':'');$('pwDlgGo').textContent=go;acMsg('pwDlgMsg','');$('pwDlg').showModal()}
+$('pwDlgX').onclick=()=>$('pwDlg').close();
+$('fConfirm').onsubmit=async e=>{
+  e.preventDefault();if(!pwAct)return;
+  busy(e.target,true);acMsg('pwDlgMsg','확인 중…');
+  try{await reauth($('pwDlgPw').value);await pwAct();pwAct=null;$('pwDlg').close()}
+  catch(err){acMsg('pwDlgMsg',err.code?fbErr(err):err.message,'err')}
+  finally{busy(e.target,false)}
+};
+function offerOwner(id){
+  const u=users.find(x=>x.id===id);if(!u||u.status!=='approved')return;
+  askPw(`「${u.name}」님에게 소유자 권한을 넘기려고 해요. ${u.name}님이 24시간 안에 로그인해서 본인 확인 후 수락해야 넘어가요. 넘어가면 나는 관리자가 돼요.`,'넘기기 요청',async()=>{
+    await fs.collection('meta').doc('owner').set({uid:st.me.id,ownerName:st.me.name,pending:id,pendingAt:firebase.firestore.FieldValue.serverTimestamp()});
+  });
+}
+async function cancelOwner(){
+  try{await fs.collection('meta').doc('owner').update({pending:null,pendingAt:null})}
+  catch(e){$('memSub').textContent='취소 실패: '+fbErr(e)}
+}
+function renderXfer(){
+  const box=$('xferBox');if(!box)return;
+  const o=st.own,on=!!(st.me&&st.me.status==='approved'&&o&&o.pending===st.me.id&&o.uid!==st.me.id&&xferLive(o));
+  box.hidden=!on;if(!on)return;
+  const left=Math.max(1,Math.ceil((XFER_MS-(Date.now()-tsMs(o.pendingAt)))/3600e3));
+  $('xferText').textContent=`${o.ownerName||'소유자'}님이 이 페이지의 소유자 권한을 넘기려고 해요. 수락하면 내가 소유자가 되고, 지금 소유자는 관리자가 돼요. (약 ${left}시간 안에 수락)`;
+}
+$('xferYes').onclick=()=>{
+  const o=st.own;if(!o||o.pending!==st.me.id||!xferLive(o))return;
+  askPw('소유자 권한을 넘겨받으려면 본인 확인이 필요해요.','수락',async()=>{
+    const b=fs.batch();
+    b.set(fs.collection('meta').doc('owner'),{uid:st.me.id,ownerName:st.me.name,pending:null,pendingAt:null,prev:o.uid,changedAt:nowIso()});
+    b.update(fs.collection('members').doc(st.me.id),{role:'owner',decidedAt:nowIso(),decidedBy:o.uid});
+    b.update(fs.collection('members').doc(o.uid),{role:'admin',decidedAt:nowIso(),decidedBy:st.me.id});
+    await b.commit();
+    await fs.collection('secrets').doc(st.me.id).delete().catch(()=>{});
+  });
+};
+$('xferNo').onclick=async e=>{
+  if(!confirmBtn(e.target,'거절 확인'))return;
+  try{await fs.collection('meta').doc('owner').update({pending:null,pendingAt:null})}
+  catch(err){$('xferText').textContent='거절하지 못했어요: '+fbErr(err)}
+};
 
 // ---------- 고객의 소리 ----------
 const AI_MODELS=['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash'];
@@ -1026,7 +1380,7 @@ $('vList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;con
 // ---------- 시작 ----------
 if(!FB_OK){
   showAuth('login');
-  for(const f of ['fLogin','fJoin'])for(const el of $(f).querySelectorAll('input,select,textarea,button'))el.disabled=true;
+  for(const f of ['fLoginBox','fJoinBox'])for(const el of $(f).querySelectorAll('input,select,textarea,button'))el.disabled=true;
   const ce=window.__cfgErr||'';
   amsg(window.__cfgMissing?'config.js 파일을 찾지 못했어요. GitHub 저장소에 config.js가 index.html과 같은 위치에 있는지 확인해 주세요.':/already been declared/.test(ce)?'config.js에 설정값이 두 번 들어가 있어요. 「여기에_붙여넣기」가 있는 예전 덩어리를 지워 주세요.'
     :/import/.test(ce)?'config.js에 import 줄이 같이 들어갔어요. import로 시작하는 줄을 지워 주세요.'
@@ -1034,11 +1388,12 @@ if(!FB_OK){
     :window.firebase?'config.js에 Firebase 설정값이 아직 들어가지 않았어요. 「여기에_붙여넣기」 부분을 설정값으로 바꿔 주세요.':'Firebase를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.','err');
 }else{
   firebase.initializeApp(cfg);
-  auth=firebase.auth();fs=firebase.firestore();
+  auth=firebase.auth();fs=firebase.firestore();auth.languageCode='ko';
   auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
   showAuth('login');amsg('연결 중…');
+  checkReset();
   auth.onAuthStateChanged(fu=>{
-    if(!fu){stopAll();st.me=null;showAuth('login');if($('amsgA').textContent==='연결 중…')amsg('');return}
+    if(!fu){stopAll();st.me=null;if(rsCode){if($('amsgA').textContent==='연결 중…')amsg('');return}showAuth('login');if($('amsgA').textContent==='연결 중…')amsg('');return}
     watchMe(fu);
   });
 }
