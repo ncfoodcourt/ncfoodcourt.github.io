@@ -74,8 +74,8 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
     <form id="fSetup" hidden>
       <p class="muted" style="margin-top:-8px">처음 실행이에요. 이 페이지를 관리할 <b>소유자 계정</b>을 만드세요.</p>
       <label class="fld"><span>이름</span><input id="suName" autocomplete="username" required maxlength="20"></label>
-      <label class="fld"><span>비밀번호 (4자 이상)</span><input id="suPw" type="password" autocomplete="new-password" required minlength="4"></label>
-      <label class="fld"><span>비밀번호 확인</span><input id="suPw2" type="password" autocomplete="new-password" required minlength="4"></label>
+      <label class="fld"><span>비밀번호 (4~16자)</span><input id="suPw" type="password" autocomplete="new-password" required minlength="4" maxlength="16"></label>
+      <label class="fld"><span>비밀번호 확인</span><input id="suPw2" type="password" autocomplete="new-password" required minlength="4" maxlength="16"></label>
       <button class="btn pri wide" type="submit">소유자 계정 만들기</button>
     </form>
 
@@ -96,8 +96,8 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
         <form id="fJoin">
           <label class="fld"><span>이름</span><input id="jName" autocomplete="username" required maxlength="20"></label>
           <label class="fld"><span>이메일 (비밀번호 찾기용)</span><input id="jEmail" type="email" autocomplete="email" required></label>
-          <label class="fld"><span>비밀번호 (4자 이상)</span><input id="jPw" type="password" autocomplete="new-password" required minlength="4"></label>
-          <label class="fld"><span>비밀번호 확인</span><input id="jPw2" type="password" autocomplete="new-password" required minlength="4"></label>
+          <label class="fld"><span>비밀번호 (4~16자)</span><input id="jPw" type="password" autocomplete="new-password" required minlength="4" maxlength="16"></label>
+          <label class="fld"><span>비밀번호 확인</span><input id="jPw2" type="password" autocomplete="new-password" required minlength="4" maxlength="16"></label>
           <label class="fld"><span>회사명</span><input id="jCompany" autocomplete="organization" required maxlength="40" placeholder="예: OO푸드, OO전자"></label>
           <label class="fld"><span>희망 권한</span><select id="jRole"><option value="viewer">뷰어 (조회만)</option><option value="editor">편집자 (엑셀 업로드)</option></select></label>
           <p class="muted" style="margin:-4px 0 12px">로그인은 이름과 비밀번호로 해요. 이메일은 비밀번호를 잊었을 때 재설정 메일을 받는 데만 쓰여요. 같은 이름이 있으면 팀명 등을 붙여 구분해 주세요.</p>
@@ -109,8 +109,8 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
 
     <form id="fReset" hidden>
       <p class="muted" id="rsText" style="margin-top:-8px">새 비밀번호를 정해 주세요.</p>
-      <label class="fld"><span>새 비밀번호 (4자 이상)</span><input id="rsPw" type="password" autocomplete="new-password" required minlength="4"></label>
-      <label class="fld"><span>새 비밀번호 확인</span><input id="rsPw2" type="password" autocomplete="new-password" required minlength="4"></label>
+      <label class="fld"><span>새 비밀번호 (4~16자)</span><input id="rsPw" type="password" autocomplete="new-password" required minlength="4" maxlength="16"></label>
+      <label class="fld"><span>새 비밀번호 확인</span><input id="rsPw2" type="password" autocomplete="new-password" required minlength="4" maxlength="16"></label>
       <button class="btn pri wide" type="submit">비밀번호 바꾸기</button>
       <button class="btn wide" type="button" id="rsBack" style="margin-top:8px">로그인 화면으로</button>
     </form>
@@ -178,8 +178,8 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
   <form id="fPw">
     <h3>비밀번호 바꾸기</h3>
     <label class="fld"><span>현재 비밀번호</span><input id="cpOld" type="password" autocomplete="current-password" required></label>
-    <label class="fld"><span>새 비밀번호 (4자 이상)</span><input id="cpNew" type="password" autocomplete="new-password" required minlength="4"></label>
-    <label class="fld"><span>새 비밀번호 확인</span><input id="cpNew2" type="password" autocomplete="new-password" required minlength="4"></label>
+    <label class="fld"><span>새 비밀번호 (4~16자)</span><input id="cpNew" type="password" autocomplete="new-password" required minlength="4" maxlength="16"></label>
+    <label class="fld"><span>새 비밀번호 확인</span><input id="cpNew2" type="password" autocomplete="new-password" required minlength="4" maxlength="16"></label>
     <button class="btn pri wide" type="submit">비밀번호 바꾸기</button>
     <div class="amsg" id="cpMsg" role="status"></div>
   </form>
@@ -705,6 +705,7 @@ function enterApp(){
   $('goMembers').hidden=!can('manage');$('goVoc').hidden=false;
   if(!users.some(u=>u.id===st.me.id))users=[st.me];
   renderMembers();showView();
+  if(resetPw){const o=resetPw;resetPw=null;setTimeout(()=>{$('goAcct').click();$('cpOld').value=o;acMsg('cpMsg','메일로 비밀번호를 새로 정하셨네요. 원하시면 여기서 4~16자 비밀번호로 다시 바꿀 수 있어요. 그대로 쓰려면 닫기를 누르세요.','ok');$('cpNew').focus()},300)}
 }
 
 // ---------- 실시간 구독 ----------
@@ -750,6 +751,8 @@ const isLegacy=u=>!!u&&/@fcsat\.app$/.test(u.email||'');
 // 이름 → 로그인 정보(logins 컬렉션). 문서 이름은 이름을 바꾼 값이라 이름이 그대로 드러나지 않아요
 const lkey=n=>enc(n).split('@')[0];
 // 비밀번호는 보통 뒤에 #fcsat을 붙여 저장하지만, 메일로 재설정한 비밀번호(6자 이상)는 그대로 저장돼요
+// 메일로 재설정한 비밀번호로 들어오면, 입장 후 4~16자 비밀번호로 다시 정하게 안내해요
+let resetPw=null;
 const pwList=p=>p.length>=6?[pwx(p),p]:[pwx(p)];
 const loginsRef=n=>fs.collection('logins').doc(lkey(n));
 async function lookup(n){try{const d=await loginsRef(n).get();return d.exists?d.data():null}catch{return null}}
@@ -817,7 +820,7 @@ $('fLogin').onsubmit=async e=>{
   // 이메일을 등록한 회원은 그 이메일로, 아니면 예전 방식으로 로그인해요
   const L=await lookup(n),tries=[...new Set([L&&L.email,L&&L.prev,enc(n)].filter(Boolean))];
   let last=null;
-  outer:for(const m of tries)for(const pw of pwList(p)){try{await auth.signInWithEmailAndPassword(m,pw);last=null;break outer}catch(err){last=err;if(!badLogin(err.code||''))break outer}}
+  outer:for(const m of tries)for(const pw of pwList(p)){try{await auth.signInWithEmailAndPassword(m,pw);last=null;if(pw===p)resetPw=p;break outer}catch(err){last=err;if(!badLogin(err.code||''))break outer}}
   try{if(last)throw last;$('liPw').value='';amsg('')}
   catch(err){
     const c=err.code||'';
@@ -833,7 +836,7 @@ $('fJoin').onsubmit=async e=>{
   const n=$('jName').value.trim(),m=$('jEmail').value.trim().toLowerCase(),p=$('jPw').value,co=$('jCompany').value.trim(),want=$('jRole').value;
   if(!n)return amsg('이름을 입력하세요.','err');if(n===OWNER_NAME)return amsg('사용할 수 없는 이름이에요.','err');
   if(!m||!m.includes('@'))return amsg('이메일을 입력하세요.','err');if(!co)return amsg('회사명을 입력하세요.','err');
-  if(p.length<4)return amsg('비밀번호는 4자 이상이에요.','err');if(p!==$('jPw2').value)return amsg('비밀번호 확인이 달라요.','err');
+  if(p.length<4||p.length>16)return amsg('비밀번호는 4~16자로 정해 주세요.','err');if(p!==$('jPw2').value)return amsg('비밀번호 확인이 달라요.','err');
   busy(e.target,true);amsg('요청 보내는 중…');
   try{
     const L=await lookup(n);
@@ -868,7 +871,7 @@ $('forgot').onclick=async()=>{
   const L=await lookup(n);
   if(!L||!L.email||/@fcsat\.app$/.test(L.email))return amsg('이 이름으로 등록된 이메일이 없어요. 소유자에게 비밀번호 확인이나 초기화를 요청해 주세요.','err');
   try{auth.languageCode='ko';await auth.sendPasswordResetEmail(L.email,{url:location.origin+location.pathname})}catch(err){if(!badLogin(err.code||''))return amsg(fbErr(err),'err')}
-  amsg(`등록된 이메일(${maskMail(L.email)})로 비밀번호 재설정 메일을 보냈어요. 메일의 링크를 눌러 새 비밀번호(6자 이상)를 정한 뒤, 이 화면에서 이름과 새 비밀번호로 로그인하세요. 메일이 안 보이면 스팸함도 확인해 주세요.`,'ok');
+  amsg(`등록된 이메일(${maskMail(L.email)})로 비밀번호 재설정 메일을 보냈어요. 메일의 링크를 눌러 새 비밀번호를 정한 뒤(그 화면은 6자 이상만 받아요), 이 화면에서 이름과 새 비밀번호로 로그인하세요. 들어오면 4자리 비밀번호로 다시 바꿀 수 있어요. 메일이 안 보이면 스팸함도 확인해 주세요.`,'ok');
 };
 // 메일의 링크를 누르면 이 화면에서 새 비밀번호를 정해요 (#fcsat 규칙을 맞추기 위해)
 let rsCode=null;
@@ -892,7 +895,7 @@ window.addEventListener('popstate',checkReset);
 $('fReset').onsubmit=async e=>{
   e.preventDefault();if(!rsCode)return;
   const p=$('rsPw').value;
-  if(p.length<4)return amsg('비밀번호는 4자 이상이에요.','err');if(p!==$('rsPw2').value)return amsg('비밀번호 확인이 달라요.','err');
+  if(p.length<4||p.length>16)return amsg('비밀번호는 4~16자로 정해 주세요.','err');if(p!==$('rsPw2').value)return amsg('비밀번호 확인이 달라요.','err');
   busy(e.target,true);
   try{await auth.confirmPasswordReset(rsCode,pwx(p));rsCode=null;history.replaceState(null,'',location.pathname);$('fReset').reset();showAuth('login');amsg('비밀번호를 바꿨어요. 이름과 새 비밀번호로 로그인하세요.','ok')}
   catch(err){amsg((err.code||'').includes('expired')||(err.code||'').includes('invalid-action')?'링크가 만료됐어요. 「비밀번호 찾기」를 다시 눌러 주세요.':fbErr(err),'err')}
@@ -997,7 +1000,7 @@ $('fMail').onsubmit=async e=>{
 $('fPw').onsubmit=async e=>{
   e.preventDefault();if(!FB_OK||!st.me)return;
   const o=$('cpOld').value,p=$('cpNew').value,u=auth.currentUser;
-  if(p.length<4)return acMsg('cpMsg','새 비밀번호는 4자 이상이에요.','err');
+  if(p.length<4||p.length>16)return acMsg('cpMsg','새 비밀번호는 4~16자로 정해 주세요.','err');
   if(p!==$('cpNew2').value)return acMsg('cpMsg','새 비밀번호 확인이 달라요.','err');
   if(p===o)return acMsg('cpMsg','지금 비밀번호와 같아요.','err');
   busy(e.target,true);acMsg('cpMsg','바꾸는 중…');
