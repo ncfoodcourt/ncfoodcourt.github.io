@@ -299,8 +299,9 @@ tr.lowrow td{background:var(--redbg)}
 </style>
 
 
-<section class="card adm" id="admin" hidden>
-  <h2>데이터 관리 <span class="muted">소유자·관리자에게만 보여요 · 업로드할 때마다 날짜별로 누적되고, 같은 날짜는 새 파일로 교체돼요</span></h2>
+<details class="card adm" id="admin" hidden>
+  <summary><h2 style="display:inline;margin:0">데이터 관리</h2> <span class="muted">소유자·관리자에게만 보여요 · 업로드할 때마다 날짜별로 누적되고, 같은 날짜는 새 파일로 교체돼요</span></summary>
+  <div style="margin-top:10px">
   <div class="tools">
     <button class="btn" id="selCur" type="button">보고 있는 기간 선택</button>
     <button class="btn" id="selNone" type="button">선택 해제</button>
@@ -308,7 +309,8 @@ tr.lowrow td{background:var(--redbg)}
     <span class="muted" id="amsg"></span>
   </div>
   <div class="scroll" id="atable"></div>
-</section>
+  </div>
+</details>
 
 <p class="muted" style="margin-top:16px">3점 척도: G(만족)=3, N(보통)=2, B(불만)=1. 평균 만족도(응답 기준) = 기간 내 모든 응답의 (G×3 + N×2 + B×1) ÷ 전체 응답 수 — 한 사람당 한 표. 메뉴 단순 평균 = 메뉴별 평균을 응답 수와 관계없이 같은 비중으로 평균 — 기존 엑셀 방식과 비교용. 메뉴 영향 = 기간 평균 − 그 메뉴를 뺀 평균 (응답이 많고 점수가 낮을수록 크게 나와요). 응답이 0건인 메뉴(테이크아웃 등)는 평균에서 제외해요. 주는 월요일 시작 기준이에요.</p>
 </div>
