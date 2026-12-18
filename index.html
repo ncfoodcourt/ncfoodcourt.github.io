@@ -228,6 +228,7 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
 button.cd{color:var(--ink);font-weight:600;cursor:pointer}button.cd:hover{background:var(--soft)}
 .cd small{font-size:10px;font-weight:500;color:var(--sub);line-height:1.1}.cd small.low{color:var(--red);font-weight:700}
 .cd.sel{background:var(--ink);color:var(--bg)}.cd.sel small{color:var(--bg)}.cd.sel small.low{color:#ffb4ae}
+.calm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.calm .cd{height:56px;border-radius:999px;font-size:15px}
 .calf{margin-top:8px;font-size:12px;color:var(--sub)}
 select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:15px}
 </style>
@@ -633,8 +634,28 @@ const ro=new ResizeObserver(draw);ro.observe(svg);
 // ---------- 캘린더 ----------
 const cal=$('cal');st.calM=null;
 function dayAvgs(){const m={};for(const r of filt(allRows())){(m[r.date]=m[r.date]||[]).push(r)}const o={};for(const d in m){const a=agg(m[d]);o[d]=a.avg}return o}
+function grpAvgs(g){const m={};for(const r of filt(allRows())){const k=keyOf(r.date,g);(m[k]=m[k]||[]).push(r)}const o={};for(const k in m)o[k]=agg(m[k]).avg;return o}
+// 월: 열두 달 중에서, 연: 연도 중에서 골라요
+function drawPick(g){
+  const y=st.calM.getFullYear(),av=grpAvgs(g),dates=Object.keys(st.days).sort(),last={};
+  for(const d of dates)last[keyOf(d,g)]=d;
+  const cell=(k,txt)=>{const a=av[k],sel=st.key===k,sm=a!=null?`<small class="${r2(a)<=LIMIT?'low':''}">${a.toFixed(2)}</small>`:'';
+    return last[k]?`<button type="button" class="cd${sel?' sel':''}" data-d="${last[k]}">${txt}${sm}</button>`:`<span class="cd${sel?' sel':''}">${txt}</span>`};
+  let h;
+  if(g==='month'){
+    h=`<div class="calh"><button type="button" data-cy="-1" aria-label="이전 해">‹</button><b>${y}년</b><button type="button" data-cy="1" aria-label="다음 해">›</button></div><div class="calm">`;
+    for(let m=1;m<=12;m++)h+=cell(y+'-'+String(m).padStart(2,'0'),m+'월');
+  }else{
+    const a=y-y%12;
+    h=`<div class="calh"><button type="button" data-cy="-12" aria-label="이전 연도들">‹</button><b>${a}년 ~ ${a+11}년</b><button type="button" data-cy="12" aria-label="다음 연도들">›</button></div><div class="calm">`;
+    for(let k=a;k<a+12;k++)h+=cell(String(k),k+'년');
+  }
+  h+=`</div><div class="calf">${dates.length?'데이터가 있는 '+(g==='month'?'달':'해')+'만 선택돼요 · 숫자는 평균 만족도':'저장된 데이터가 없어요'}</div>`;
+  cal.innerHTML=h;
+}
 function drawCal(){
   if(cal.hidden)return;
+  if(st.gran==='month'||st.gran==='year')return drawPick(st.gran);
   const y=st.calM.getFullYear(),mo=st.calM.getMonth(),first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate();
   const av=dayAvgs(),dates=Object.keys(st.days).sort();
   let h=`<div class="calh"><button type="button" data-cm="-1" aria-label="이전 달">‹</button><b>${y}년 ${mo+1}월</b><button type="button" data-cm="1" aria-label="다음 달">›</button></div><div class="calg">`+[...WD].map(w=>`<div class="w">${w}</div>`).join('');
@@ -650,7 +671,7 @@ function drawCal(){
 function openCal(){const ref=st.key?Object.keys(st.days).sort().filter(d=>keyOf(d,st.gran)===st.key).at(-1):null;const d=ref?pd(ref):new Date();st.calM=new Date(d.getFullYear(),d.getMonth(),1);cal.hidden=false;$('plabel').setAttribute('aria-expanded','true');drawCal()}
 function closeCal(){cal.hidden=true;$('plabel').setAttribute('aria-expanded','false')}
 $('plabel').onclick=e=>{e.stopPropagation();cal.hidden?openCal():closeCal()};
-cal.onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-cm]');if(m){st.calM.setMonth(st.calM.getMonth()+Number(m.dataset.cm));drawCal();return}const d=e.target.closest('button[data-d]');if(d){st.key=keyOf(d.dataset.d,st.gran);closeCal();render()}};
+cal.onclick=e=>{e.stopPropagation();const yb=e.target.closest('[data-cy]');if(yb){st.calM.setFullYear(st.calM.getFullYear()+Number(yb.dataset.cy));drawCal();return}const m=e.target.closest('[data-cm]');if(m){st.calM.setMonth(st.calM.getMonth()+Number(m.dataset.cm));drawCal();return}const d=e.target.closest('button[data-d]');if(d){st.key=keyOf(d.dataset.d,st.gran);closeCal();render()}};
 document.addEventListener('click',()=>{if(!cal.hidden)closeCal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cal.hidden){closeCal();$('plabel').focus()}});
 
