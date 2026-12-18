@@ -276,7 +276,7 @@ select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 
 
 <div class="grid2">
   <section class="card" id="corners"><h2>코너별 평균</h2><div class="scroll" id="ctab"></div></section>
-  <style>#ltab tr[hidden]{display:none!important}</style><section class="card" id="lows"><h2>저평점 메뉴 <span class="muted">평균 2.7점 이하</span></h2><div class="scroll" id="ltab"></div></section>
+  <style>#ltab tr[hidden]{display:none!important}</style><section class="card" id="lows"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">저평점 메뉴 <span class="muted">평균 2.7점 이하</span><button class="btn sm" type="button" id="lowXls" style="margin-left:auto" hidden>엑셀 다운로드</button></h2><div class="scroll" id="ltab"></div></section>
 </div>
 
 <style>
@@ -558,7 +558,7 @@ function render(){
   const cell=rs=>{const x=agg(rs).avg;return `<td class="n${x!=null&&r2(x)<=LIMIT?' low':''}">${show(x)}</td>`};
   $('ctab').innerHTML=corners.length?`<table class="stack"><thead><tr><th>코너</th>${meals.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">전체</th><th class="n">응답</th></tr></thead><tbody>${corners.map(c=>{const rs=cur.filter(r=>r.corner===c);return `<tr><td>${esc(c)}</td>${meals.map(m=>cell(rs.filter(r=>r.meal===m))).join('')}${cell(rs)}<td class="n">${agg(rs).n}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">이 기간에 평가된 코너가 없어요.</p>';
   // 저평점
-  const sorted=lows.slice().sort((x,y)=>agg([x]).avg-agg([y]).avg);
+  const sorted=lows.slice().sort((x,y)=>agg([x]).avg-agg([y]).avg);st.lowRows=sorted;$('lowXls').hidden=!sorted.length;
   $('ltab').innerHTML=sorted.length?`<table class="stack lt"><thead><tr><th>날짜</th><th>메뉴</th><th class="n">평균</th><th class="n">응답</th><th class="n">G/N/B</th></tr></thead><tbody>${sorted.map((r,i)=>`<tr class="lowrow"${i>=5&&!st.lowAll?' hidden':''}><td>${label(r.date,'day')}<div class="sb">${esc(r.meal)}</div></td><td class="mn">${esc(r.menu)}${r.G+r.N+r.B<5?' <span class="few" title="응답이 5건 미만이라 점수가 크게 흔들릴 수 있어요">응답 적음</span>':''}<div class="sb">${esc(r.corner)}</div></td><td class="n low">${show(agg([r]).avg)}</td><td class="n">${r.G+r.N+r.B}</td><td class="n">${r.G}/${r.N}/${r.B}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">이 기간에는 2.7점 이하 메뉴가 없어요.</p>';
   if(sorted.length>5)$('ltab').insertAdjacentHTML('beforeend',`<div style="text-align:center;margin-top:10px"><button class="btn sm" type="button" id="lowMore">${st.lowAll?'접기 ▲':`나머지 ${sorted.length-5}개 더 보기 ▼`}</button></div>`);
   // 영향 분석
@@ -987,6 +987,16 @@ function showView(){
   if(m)renderMembers();else{render();if(v)openVoc();if(sv)openSearch()}
 }
 $('goVoc').onclick=()=>{location.hash=location.hash==='#voc'?'':'voc';window.scrollTo(0,0)};
+$('lowXls').onclick=()=>{
+  const rows=st.lowRows||[];if(!rows.length)return;
+  if(typeof XLSX==='undefined'){alert('엑셀 기능을 불러오지 못했어요. 새로고침 후 다시 눌러 주세요.');return}
+  const aoa=[['순위','날짜','요일','건물','끼니','코너','메뉴','평균 만족도','응답 수','G(만족)','N(보통)','B(불만)']];
+  rows.forEach((r,i)=>aoa.push([i+1,r.date,WD[pd(r.date).getDay()],r.bld||'',r.meal||'',r.corner||'',r.menu||'',Number(agg([r]).avg.toFixed(2)),r.G+r.N+r.B,r.G,r.N,r.B]));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[6,12,6,10,6,10,28,12,9,9,9,9].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'저평점 메뉴');
+  const nm=($('plabel').textContent||'').replace(/[\\/:*?"<>|·]/g,' ').replace(/\s+/g,' ').trim();
+  XLSX.writeFile(wb,`저평점메뉴_${nm}.xlsx`);
+};
 $('ltab').addEventListener('click',e=>{if(e.target.id==='lowMore'){st.lowAll=!st.lowAll;render()}});
 $('vBack').onclick=()=>{location.hash='';window.scrollTo(0,0)};
 // --- 지난 의견 검색: VOC 전체에서 단어 찾기 ---
