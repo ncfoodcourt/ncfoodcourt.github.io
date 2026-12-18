@@ -232,7 +232,7 @@ button.cd{color:var(--ink);font-weight:600;cursor:pointer}button.cd:hover{backgr
 select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:15px}
 </style>
 <div class="bar" id="bar">
-  <div class="seg" id="gran"><button data-g="day" aria-pressed="false">일</button><button data-g="week" aria-pressed="true">주</button><button data-g="month" aria-pressed="false">월</button></div>
+  <div class="seg" id="gran"><button data-g="day" aria-pressed="false">일</button><button data-g="week" aria-pressed="true">주</button><button data-g="month" aria-pressed="false">월</button><button data-g="year" aria-pressed="false">연</button></div>
   <div class="per"><button class="btn" id="prev" aria-label="이전 기간">‹</button><button class="plab" id="plabel" type="button" aria-haspopup="dialog" aria-expanded="false">—</button><div class="cal" id="cal" hidden role="dialog" aria-label="날짜 선택"></div><button class="btn" id="next" aria-label="다음 기간">›</button></div>
   <select id="fb" aria-label="건물"><option value="">전체 건물</option></select>
   <select id="fm" aria-label="끼니"><option value="">전체 끼니</option><option>조식</option><option>중식</option><option>석식</option></select>
@@ -275,7 +275,7 @@ select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 
 
 <div class="grid2">
   <section class="card" id="corners"><h2>코너별 평균</h2><div class="scroll" id="ctab"></div></section>
-  <section class="card" id="lows"><h2>저평점 메뉴 <span class="muted">평균 2.7점 이하</span></h2><div class="scroll" id="ltab"></div></section>
+  <style>#ltab tr[hidden]{display:none!important}</style><section class="card" id="lows"><h2>저평점 메뉴 <span class="muted">평균 2.7점 이하</span></h2><div class="scroll" id="ltab"></div></section>
 </div>
 
 <style>
@@ -356,7 +356,7 @@ tr.lowrow td{background:var(--redbg)}
 .vacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 @media(max-width:600px){.ditem,.vedit{grid-template-columns:1fr 1fr}.ditem textarea,.vedit textarea{grid-column:1/-1}}
 </style>
-<div class="mnav"><h2>고객의 소리</h2><button class="btn" type="button" id="vBack">← 대시보드로 돌아가기</button></div>
+<div class="mnav"><h2>고객의 소리</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="vGoSearch2">🔍 지난 의견 검색</button><button class="btn" type="button" id="vBack">← 대시보드로 돌아가기</button></div></div>
 <section class="card" id="vUp">
   <div class="vdrop" id="vDrop">
     <button class="btn pri" type="button" id="vPick">VOC 카드 사진 올리기</button>
@@ -371,13 +371,36 @@ tr.lowrow td{background:var(--redbg)}
   <input type="date" id="vDate" aria-label="날짜로 이동" title="날짜를 고르면 그 주로 이동해요">
   <select id="vType" aria-label="유형"><option value="">전체 유형</option><option>칭찬</option><option>불만</option><option>건의</option><option>기타</option></select>
   <select id="vMeal" aria-label="끼니"><option value="">전체 끼니</option><option>조식</option><option>중식</option><option>석식</option></select>
-  <input type="search" id="vQ" placeholder="내용·메뉴 검색">
+  <input type="search" id="vQ" hidden>
   <label class="chk"><input type="checkbox" id="vNo"> 미답변만</label>
 </div>
 <section class="kpis" id="vKpi"></section>
 <div class="vall"><button class="btn sm" type="button" id="vOpenAll">모두 펼치기</button><button class="btn sm" type="button" id="vCloseAll">모두 접기</button></div>
 <section id="vList"></section>
 <p class="muted">요일별로 저장돼요. 이용자 의견 옆의 공감 수는 "↳222", "↳333"처럼 같은 의견에 동의한 표시를 센 거예요. 운영사 답변이 있으면 '답변 완료', 없으면 '미답변'으로 표시돼요.</p>
+</div>
+<div id="spage" hidden>
+<style>
+.sbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.sbar input[type=search]{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);flex:1 1 240px}
+.sres td{vertical-align:top;padding:9px 8px}.sres td.t{white-space:normal;min-width:220px}
+.sres mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
+.sres .ty{font-weight:700;white-space:nowrap}.ty-칭찬{color:var(--up)}.ty-불만{color:var(--red)}.ty-건의{color:#b26a00}
+.sres .rp{color:var(--sub);font-size:13px;margin-top:4px}.sres a{color:inherit;text-decoration:underline;cursor:pointer;white-space:nowrap}
+</style>
+<div class="mnav"><h2>지난 의견 검색</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="sToVoc">← 고객의 소리로</button><button class="btn" type="button" id="sBack">대시보드</button></div></div>
+<section class="card">
+<form class="sbar" id="sForm">
+  <input type="search" id="sQ" placeholder="찾을 단어 (예: 피자, 고등어, 짜요)" autocomplete="off">
+  <select id="sType" aria-label="유형"><option value="">전체 유형</option><option>칭찬</option><option>불만</option><option>건의</option><option>기타</option></select>
+  <select id="sMeal" aria-label="끼니"><option value="">전체 끼니</option><option>조식</option><option>중식</option><option>석식</option></select>
+  <button class="btn pri" type="submit">검색</button>
+</form>
+<div class="muted" id="sInfo">고객의 소리에 저장된 모든 날짜에서 찾아요. 내용, 메뉴 이름, 운영사 답변에 단어가 들어 있으면 보여줘요.</div>
+</section>
+<section class="kpis" id="sKpi" hidden></section>
+<section class="card" id="sOut" hidden><div class="scroll"><table class="sres"><thead><tr><th>날짜</th><th>끼니</th><th>유형</th><th>메뉴</th><th>내용 / 답변</th><th>상태</th></tr></thead><tbody id="sBody"></tbody></table></div>
+<p class="muted" style="margin-top:8px">날짜를 누르면 그 주의 고객의 소리 화면으로 이동해요.</p></section>
 </div>
 <div id="mpage" hidden>
 <style>
@@ -426,10 +449,11 @@ const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const md=d=>(d.getMonth()+1)+'/'+d.getDate();
 function monday(s){const d=pd(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return fmt(d)}
 function isoWeek(s){const d=pd(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7)}
-const keyOf=(s,g)=>g==='day'?s:g==='week'?monday(s):s.slice(0,7);
+const keyOf=(s,g)=>g==='day'?s:g==='week'?monday(s):g==='year'?s.slice(0,4):s.slice(0,7);
 function label(k,g,short){
   if(g==='day'){const d=pd(k);return md(d)+'('+WD[d.getDay()]+')'}
   if(g==='week'){const a=pd(k),b=pd(k);b.setDate(b.getDate()+6);return short?md(a)+'~':md(a)+'~'+md(b)+' · '+isoWeek(k)+'주차'}
+  if(g==='year')return short?k+'년':k+'년 전체';
   const[y,m]=k.split('-');return short?Number(m)+'월':y+'년 '+Number(m)+'월';
 }
 function normDate(v){
@@ -534,7 +558,8 @@ function render(){
   $('ctab').innerHTML=corners.length?`<table class="stack"><thead><tr><th>코너</th>${meals.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">전체</th><th class="n">응답</th></tr></thead><tbody>${corners.map(c=>{const rs=cur.filter(r=>r.corner===c);return `<tr><td>${esc(c)}</td>${meals.map(m=>cell(rs.filter(r=>r.meal===m))).join('')}${cell(rs)}<td class="n">${agg(rs).n}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">이 기간에 평가된 코너가 없어요.</p>';
   // 저평점
   const sorted=lows.slice().sort((x,y)=>agg([x]).avg-agg([y]).avg);
-  $('ltab').innerHTML=sorted.length?`<table class="stack lt"><thead><tr><th>날짜</th><th>메뉴</th><th class="n">평균</th><th class="n">응답</th><th class="n">G/N/B</th></tr></thead><tbody>${sorted.map(r=>`<tr class="lowrow"><td>${label(r.date,'day')}<div class="sb">${esc(r.meal)}</div></td><td class="mn">${esc(r.menu)}${r.G+r.N+r.B<5?' <span class="few" title="응답이 5건 미만이라 점수가 크게 흔들릴 수 있어요">응답 적음</span>':''}<div class="sb">${esc(r.corner)}</div></td><td class="n low">${show(agg([r]).avg)}</td><td class="n">${r.G+r.N+r.B}</td><td class="n">${r.G}/${r.N}/${r.B}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">이 기간에는 2.7점 이하 메뉴가 없어요.</p>';
+  $('ltab').innerHTML=sorted.length?`<table class="stack lt"><thead><tr><th>날짜</th><th>메뉴</th><th class="n">평균</th><th class="n">응답</th><th class="n">G/N/B</th></tr></thead><tbody>${sorted.map((r,i)=>`<tr class="lowrow"${i>=5&&!st.lowAll?' hidden':''}><td>${label(r.date,'day')}<div class="sb">${esc(r.meal)}</div></td><td class="mn">${esc(r.menu)}${r.G+r.N+r.B<5?' <span class="few" title="응답이 5건 미만이라 점수가 크게 흔들릴 수 있어요">응답 적음</span>':''}<div class="sb">${esc(r.corner)}</div></td><td class="n low">${show(agg([r]).avg)}</td><td class="n">${r.G+r.N+r.B}</td><td class="n">${r.G}/${r.N}/${r.B}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">이 기간에는 2.7점 이하 메뉴가 없어요.</p>';
+  if(sorted.length>5)$('ltab').insertAdjacentHTML('beforeend',`<div style="text-align:center;margin-top:10px"><button class="btn sm" type="button" id="lowMore">${st.lowAll?'접기 ▲':`나머지 ${sorted.length-5}개 더 보기 ▼`}</button></div>`);
   // 영향 분석
   renderImpact(cur);
   // 전체
@@ -543,13 +568,22 @@ function render(){
   $('acount').textContent=list.length?list.length+'개':'';
   $('atab').innerHTML=list.length?`<table class="stack"><thead><tr><th>날짜</th><th>건물</th><th>끼니</th><th>코너</th><th>메뉴</th><th class="n">배식</th><th class="n">소진율</th><th class="n">G/N/B</th><th class="n">평균</th></tr></thead><tbody>${list.map(r=>{const x=agg([r]).avg,lo=isLow(r);return `<tr${lo?' class="lowrow"':''}><td>${label(r.date,'day')}</td><td>${esc(r.bld)}</td><td>${esc(r.meal)}</td><td>${esc(r.corner)}</td><td style="white-space:normal;max-width:320px">${esc(r.menu)}</td><td class="n">${r.served}</td><td class="n">${r.prep?Math.round(r.served/r.prep*100)+'%':'—'}</td><td class="n">${r.G}/${r.N}/${r.B}</td><td class="n${lo?' low':''}">${show(x)}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">데이터 없음</p>';
   renderAdmin();
-  st.series=ks.map(k=>({k,...agg(fr.filter(r=>keyOf(r.date,st.gran)===k))})).filter(s=>s.avg!=null);
-  $('tsub').textContent=`${{day:'일별',week:'주별',month:'월별'}[st.gran]} · 최근 ${Math.min(st.series.length,{day:30,week:16,month:12}[st.gran])}개`;
+  // 연간 보기: 그 해의 월별 추이를 보여줘요
+  st.sg=st.gran==='year'?'month':st.gran;
+  const sk=st.gran==='year'?[...new Set(cur.map(r=>keyOf(r.date,'month')))].sort():ks;
+  st.series=sk.map(k=>({k,...agg(fr.filter(r=>keyOf(r.date,st.sg)===k))})).filter(s=>s.avg!=null);
+  $('tsub').textContent=st.gran==='year'?`${st.key||''}년 월별 추이 · ${st.series.length}개월 · 점을 누르면 그 달로 이동`:`${{day:'일별',week:'주별',month:'월별'}[st.gran]} · 최근 ${Math.min(st.series.length,{day:30,week:16,month:12}[st.gran])}개`;
   draw();drawCal();
 }
 
 // ---------- 영향 분석 ----------
 function renderImpact(cur){
+  if(st.gran==='year'){
+    // 연간: 같은 메뉴(코너+메뉴)를 한 해 동안 모아서 영향을 봐요
+    const m=new Map();
+    for(const r of cur){if(r.G+r.N+r.B===0)continue;const k=r.corner+'\u241F'+r.menu;const x=m.get(k)||{menu:r.menu,corner:r.corner,meal:'',date:null,G:0,N:0,B:0,cnt:0};x.G+=r.G;x.N+=r.N;x.B+=r.B;x.cnt++;m.set(k,x)}
+    cur=[...m.values()];
+  }
   let S=0,N=0;for(const r of cur){S+=r.G*3+r.N*2+r.B;N+=r.G+r.N+r.B}
   const A=N?S/N:null;
   const items=cur.filter(r=>r.G+r.N+r.B>0).map(r=>{const n=r.G+r.N+r.B,s=r.G*3+r.N*2+r.B;return{r,n,avg:s/n,imp:N-n>0?A-(S-s)/(N-n):0}});
@@ -557,7 +591,7 @@ function renderImpact(cur){
   const pos=items.filter(x=>x.imp>0).sort((a,b)=>b.imp-a.imp).slice(0,5);
   const mx=Math.max(1e-9,...neg.map(x=>-x.imp),...pos.map(x=>x.imp));
   const f=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(3);
-  const row=(x,c)=>`<div class="irow"><div><div class="nm">${esc(x.r.menu)}</div><div class="sb">${label(x.r.date,'day')} · ${esc(x.r.meal)} · ${esc(x.r.corner)} · ${x.avg.toFixed(2)}점 · 응답 ${x.n} · 불만 ${Math.round(x.r.B/x.n*100)}%</div></div><div class="track"><i style="width:${(Math.abs(x.imp)/mx*100).toFixed(1)}%;background:var(--${c})"></i></div><div class="val" style="color:var(--${c})">${f(x.imp)}</div></div>`;
+  const row=(x,c)=>`<div class="irow"><div><div class="nm">${esc(x.r.menu)}</div><div class="sb">${x.r.date?label(x.r.date,'day')+' · '+esc(x.r.meal):'올해 '+x.r.cnt+'회 제공'} · ${esc(x.r.corner)} · ${x.avg.toFixed(2)}점 · 응답 ${x.n} · 불만 ${Math.round(x.r.B/x.n*100)}%</div></div><div class="track"><i style="width:${(Math.abs(x.imp)/mx*100).toFixed(1)}%;background:var(--${c})"></i></div><div class="val" style="color:var(--${c})">${f(x.imp)}</div></div>`;
   if(A==null){$('isum').textContent='이 기간에 평가된 메뉴가 없어요.';$('ineg').innerHTML=$('ipos').innerHTML='';return}
   const totNeg=items.filter(x=>x.imp<0).reduce((t,x)=>t+x.n,0);
   let t=`이 기간 평균은 ${A.toFixed(2)}점이에요.`;
@@ -573,7 +607,7 @@ function renderImpact(cur){
 const svg=$('svg'),tip=$('tip');
 function draw(){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
-  const cap={day:30,week:16,month:12}[st.gran],s=(st.series||[]).slice(-cap);
+  const sg=st.sg||st.gran,cap={day:30,week:16,month:12}[sg],s=(st.series||[]).slice(-cap);
   if(!s.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--sub)" font-size="14">표시할 데이터가 없어요</text>`;return}
   const L=40,R=14,T=14,B=30,lo=Math.min(2.5,Math.floor((Math.min(...s.map(d=>d.avg))-.05)*10)/10),hi=3;
   const x=i=>s.length===1?L+(W-L-R)/2:L+i*(W-L-R)/(s.length-1),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
@@ -584,16 +618,16 @@ function draw(){
   g+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${s.map((d,i)=>x(i)+','+y(d.avg)).join(' ')}"/>`;
   const every=Math.ceil(s.length/(W<520?5:10));
   s.forEach((d,i)=>{
-    const sel=d.k===st.key,low=r2(d.avg)<=LIMIT;
+    const sel=d.k===st.key||(st.gran==='year'&&s.length===1),low=r2(d.avg)<=LIMIT;
     g+=`<circle cx="${x(i)}" cy="${y(d.avg)}" r="${sel?6:4}" fill="${low?'var(--red)':sel?'var(--ink)':'var(--bg)'}" stroke="${low?'var(--red)':'var(--ink)'}" stroke-width="2"/>`;
-    if(i%every===0||sel)g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="${sel?'var(--ink)':'var(--sub)'}" font-weight="${sel?700:400}">${esc(label(d.k,st.gran,true))}</text>`;
+    if(i%every===0||sel)g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="${sel?'var(--ink)':'var(--sub)'}" font-weight="${sel?700:400}">${esc(label(d.k,sg,true))}</text>`;
     g+=`<rect data-i="${i}" x="${x(i)-Math.max(8,(W-L-R)/s.length/2)}" y="${T}" width="${Math.max(16,(W-L-R)/s.length)}" height="${H-T-B}" fill="transparent" style="cursor:pointer"/>`;
   });
   svg.innerHTML=g;svg._s=s;svg._x=x;svg._y=y;
 }
-svg.addEventListener('mousemove',e=>{const r=e.target.closest('rect[data-i]');if(!r){tip.style.display='none';return}const d=svg._s[r.dataset.i];tip.textContent=`${label(d.k,st.gran)} · ${d.avg.toFixed(2)}점 · 응답 ${d.n}건`;tip.style.display='block';const W=svg.clientWidth,tx=svg._x(+r.dataset.i);tip.style.left=Math.min(Math.max(tx-tip.offsetWidth/2,0),W-tip.offsetWidth)+'px';tip.style.top=Math.max(svg._y(d.avg)-38,0)+'px'});
+svg.addEventListener('mousemove',e=>{const r=e.target.closest('rect[data-i]');if(!r){tip.style.display='none';return}const d=svg._s[r.dataset.i];tip.textContent=`${label(d.k,st.sg||st.gran)} · ${d.avg.toFixed(2)}점 · 응답 ${d.n}건`;tip.style.display='block';const W=svg.clientWidth,tx=svg._x(+r.dataset.i);tip.style.left=Math.min(Math.max(tx-tip.offsetWidth/2,0),W-tip.offsetWidth)+'px';tip.style.top=Math.max(svg._y(d.avg)-38,0)+'px'});
 svg.addEventListener('mouseleave',()=>tip.style.display='none');
-svg.addEventListener('click',e=>{const r=e.target.closest('rect[data-i]');if(r){st.key=svg._s[r.dataset.i].k;render()}});
+svg.addEventListener('click',e=>{const r=e.target.closest('rect[data-i]');if(r){if(st.gran==='year')st.gran='month';st.key=svg._s[r.dataset.i].k;render()}});
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
 // ---------- 캘린더 ----------
@@ -610,7 +644,7 @@ function drawCal(){
     const sm=a!=null?`<small class="${r2(a)<=LIMIT?'low':''}">${a.toFixed(2)}</small>`:has?'<small>–</small>':'';
     h+=has?`<button type="button" class="cd${sel?' sel':''}" data-d="${ds}">${d}${sm}</button>`:`<span class="cd${sel?' sel':''}">${d}</span>`;
   }
-  h+=`</div><div class="calf">${dates.length?'데이터가 있는 날만 선택돼요 · 숫자는 그날 평균':'저장된 데이터가 없어요'} · ${{day:'일',week:'주',month:'월'}[st.gran]} 단위로 보기</div>`;
+  h+=`</div><div class="calf">${dates.length?'데이터가 있는 날만 선택돼요 · 숫자는 그날 평균':'저장된 데이터가 없어요'} · ${{day:'일',week:'주',month:'월',year:'연'}[st.gran]} 단위로 보기</div>`;
   cal.innerHTML=h;
 }
 function openCal(){const ref=st.key?Object.keys(st.days).sort().filter(d=>keyOf(d,st.gran)===st.key).at(-1):null;const d=ref?pd(ref):new Date();st.calM=new Date(d.getFullYear(),d.getMonth(),1);cal.hidden=false;$('plabel').setAttribute('aria-expanded','true');drawCal()}
@@ -925,14 +959,52 @@ $('wRetry').onclick=()=>{const fu=auth.currentUser;if(!fu)return;reRequest=true;
 for(const id of ['wBack','vfBack','pfBack'])$(id).onclick=()=>{draft=null;amsg('');auth&&auth.signOut()};
 
 function showView(){
-  const h=location.hash,m=h==='#members'&&can('manage'),v=h==='#voc'&&!!st.me&&st.me.status==='approved';
-  $('dash').hidden=m||v;$('mpage').hidden=!m;$('vpage').hidden=!v;
+  const h=location.hash,m=h==='#members'&&can('manage'),ok=!!st.me&&st.me.status==='approved',v=h==='#voc'&&ok,sv=h==='#search'&&ok;
+  $('dash').hidden=m||v||sv;$('mpage').hidden=!m;$('vpage').hidden=!v;$('spage').hidden=!sv;
   $('goMembers').classList.toggle('pri',m);$('goVoc').classList.toggle('pri',v);
-  document.title='푸드코트 만족도 · '+(m?'회원 관리':v?'고객의 소리':(st.me?ROLES[st.me.role]:''));
-  if(m)renderMembers();else{render();if(v)openVoc()}
+  document.title='푸드코트 만족도 · '+(m?'회원 관리':sv?'지난 의견 검색':v?'고객의 소리':(st.me?ROLES[st.me.role]:''));
+  if(m)renderMembers();else{render();if(v)openVoc();if(sv)openSearch()}
 }
 $('goVoc').onclick=()=>{location.hash=location.hash==='#voc'?'':'voc';window.scrollTo(0,0)};
+$('ltab').addEventListener('click',e=>{if(e.target.id==='lowMore'){st.lowAll=!st.lowAll;render()}});
 $('vBack').onclick=()=>{location.hash='';window.scrollTo(0,0)};
+// --- 지난 의견 검색: VOC 전체에서 단어 찾기 ---
+let sAll=null,sLoading=false;
+const goSearch=()=>{location.hash='search';window.scrollTo(0,0)};
+$('vGoSearch2').onclick=goSearch;
+$('sToVoc').onclick=()=>{location.hash='voc';window.scrollTo(0,0)};
+$('sBack').onclick=()=>{location.hash='';window.scrollTo(0,0)};
+async function sLoad(){
+  if(sLoading||!fs)return;sLoading=true;$('sInfo').textContent='저장된 의견을 불러오는 중…';
+  try{const q=await fs.collection('vocs').get();sAll=q.docs.map(d=>({id:d.id,...d.data()}));
+    const ds=sAll.map(r=>r.date).filter(Boolean).sort();
+    $('sInfo').textContent=sAll.length?`저장된 의견 ${sAll.length}건 (${ds[0]} ~ ${ds[ds.length-1]})에서 찾아요. 내용, 메뉴 이름, 운영사 답변에 단어가 들어 있으면 보여줘요.`:'아직 저장된 고객의 소리가 없어요.'}
+  catch(e){$('sInfo').textContent='불러오지 못했어요: '+fbErr(e)}
+  finally{sLoading=false}
+  sRender();
+}
+function openSearch(){sAll=null;sLoad();setTimeout(()=>$('sQ').focus(),0)}
+function sMark(t,q){t=String(t||'');if(!q)return esc(t);const lo=t.toLowerCase();let i=0,o='',k;while((k=lo.indexOf(q,i))>=0){o+=esc(t.slice(i,k))+'<mark>'+esc(t.slice(k,k+q.length))+'</mark>';i=k+q.length}return o+esc(t.slice(i))}
+function sRender(){
+  const q=$('sQ').value.trim().toLowerCase(),ty=$('sType').value,ml=$('sMeal').value;
+  if(!sAll||!q){$('sKpi').hidden=true;$('sOut').hidden=true;return}
+  const list=sAll.filter(r=>(!ty||r.type===ty)&&(!ml||r.meal===ml)&&[r.text,r.menu,r.reply].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(a.meal||'').localeCompare(b.meal||''));
+  const c=t=>list.filter(r=>r.type===t).length,un=list.filter(r=>vTs(r)==='미답변').length,days=new Set(list.map(r=>r.date)).size;
+  $('sKpi').hidden=false;
+  $('sKpi').innerHTML=`<div class="card kpi"><div class="muted">찾은 의견</div><div class="v">${list.length}</div><div class="d">${days}일에 걸쳐 있어요</div></div>
+   <div class="card kpi"><div class="muted">칭찬</div><div class="v" style="color:var(--up)">${c('칭찬')}</div><div class="d">&nbsp;</div></div>
+   <div class="card kpi${c('불만')?' alert':''}"><div class="muted">불만</div><div class="v">${c('불만')}</div><div class="d">&nbsp;</div></div>
+   <div class="card kpi"><div class="muted">건의 · 기타</div><div class="v">${c('건의')+c('기타')}</div><div class="d">미답변 ${un}건</div></div>`;
+  $('sOut').hidden=false;
+  const W='일월화수목금토';
+  $('sBody').innerHTML=list.length?list.map(r=>`<tr><td><a data-d="${esc(r.date)}">${esc(r.date)} (${W[pd(r.date).getDay()]})</a></td><td>${esc(r.meal||'')}</td><td class="ty ty-${esc(r.type)}">${esc(r.type||'')}</td><td>${sMark(r.menu,q)}</td>
+    <td class="t">${sMark(r.text,q)}${r.reply&&String(r.reply).trim()?`<div class="rp"><b>답변</b> ${sMark(r.reply,q)}</div>`:''}</td><td>${vTs(r)}</td></tr>`).join('')
+    :'<tr><td colspan="6" class="muted">찾는 단어가 들어간 의견이 없어요.</td></tr>';
+}
+$('sForm').onsubmit=e=>{e.preventDefault();sAll?sRender():sLoad()};
+$('sQ').oninput=()=>{if(sAll)sRender()};$('sType').onchange=sRender;$('sMeal').onchange=sRender;
+$('sBody').onclick=e=>{const a=e.target.closest('a[data-d]');if(!a)return;const d=a.dataset.d;location.hash='voc';setTimeout(()=>{vGo(monday(d));st.v.open&&st.v.open.add(d);renderVocList();window.scrollTo(0,0)},80)};
 $('goMembers').onclick=()=>{location.hash=location.hash==='#members'?'':'members';window.scrollTo(0,0)};
 $('backDash').onclick=()=>{location.hash='';window.scrollTo(0,0)};
 window.addEventListener('hashchange',()=>{if(!$('app').hidden)showView()});
@@ -1144,7 +1216,12 @@ const AI_SDK='https://www.gstatic.com/firebasejs/13.4.0/';
 const VTYPES=['칭찬','불만','건의','기타'],VMEALS=['조식','중식','석식'];
 st.v={week:null,items:[],drafts:[],edit:null,open:new Set()};
 let vUnsub=null,aiCore=null;
-function vStop(){if(vUnsub){vUnsub();vUnsub=null}st.v={week:null,items:[],drafts:[],edit:null,open:new Set()}}
+// 검색할 때는 주차와 관계없이 최근 3개월을 실시간으로 불러와요
+let vAllUnsub=null;
+function vAllStart(){if(vAllUnsub||!fs)return;st.v.all=null;vAllUnsub=fs.collection('vocs').where('date','>=',vSince()).onSnapshot(q=>{st.v.all=q.docs.map(d=>({id:d.id,...d.data()}));renderVocList()},e=>vMsg('검색을 하지 못했어요: '+fbErr(e),true))}
+function vSince(){const d=new Date();d.setMonth(d.getMonth()-3);return fmt(d)}
+function vAllStop(){if(vAllUnsub){vAllUnsub();vAllUnsub=null}if(st.v)st.v.all=null}
+function vStop(){vAllStop();if(vUnsub){vUnsub();vUnsub=null}st.v={week:null,items:[],drafts:[],edit:null,open:new Set()}}
 function vMsg(t,err){const m=$('vMsg');m.textContent=t;m.className='msg'+(err?' err':'')}
 const weekEnd=mon=>{const d=pd(mon);d.setDate(d.getDate()+6);return fmt(d)};
 const vTs=r=>{const n=r.reply&&String(r.reply).trim();return n?'답변 완료':'미답변'};
@@ -1165,7 +1242,7 @@ $('vPrev').onclick=()=>{const d=pd(st.v.week);d.setDate(d.getDate()-7);vGo(fmt(d
 $('vNext').onclick=()=>{const d=pd(st.v.week);d.setDate(d.getDate()+7);vGo(fmt(d))};
 $('vDate').onchange=e=>{if(e.target.value)vGo(monday(e.target.value))};
 for(const id of ['vType','vMeal','vNo'])$(id).onchange=()=>renderVocList();
-$('vQ').oninput=()=>renderVocList();
+$('vQ').oninput=()=>{$('vQ').value.trim()?vAllStart():vAllStop();renderVocList()};
 
 // --- 사진 → AI 인식 ---
 const VPROMPT=`이 이미지는 사내식당 '고객의 소리' 카드 사진입니다.
@@ -1341,23 +1418,32 @@ async function saveDraft(d,btn){
 function renderVocList(){
   if($('vpage').hidden||!st.v.week)return;
   const a=st.v.week,b=weekEnd(a),ty=$('vType').value,ml=$('vMeal').value,q=$('vQ').value.trim().toLowerCase(),no=$('vNo').checked;
-  $('vWeekLbl').textContent=label(a,'week');
-  const all=st.v.items,list=all.filter(r=>(!ty||r.type===ty)&&(!ml||r.meal===ml)&&(!no||vTs(r)==='미답변')&&(!q||(r.text+' '+r.menu+' '+r.reply).toLowerCase().includes(q)));
+  const searching=!!q;
+  $('vWeekLbl').textContent=searching?`최근 3개월 검색 · 「${$('vQ').value.trim()}」`:label(a,'week');
+  if(searching&&!st.v.all){$('vList').innerHTML='<p class="muted">최근 3개월에서 찾는 중…</p>';return}
+  const all=searching?st.v.all:st.v.items,list=all.filter(r=>(!ty||r.type===ty)&&(!ml||r.meal===ml)&&(!no||vTs(r)==='미답변')&&(!q||(r.text+' '+r.menu+' '+r.reply).toLowerCase().includes(q)));
   const cnt=t=>all.filter(r=>r.type===t).length,un=all.filter(r=>vTs(r)==='미답변').length;
-  $('vKpi').innerHTML=`<div class="card kpi"><div class="muted">이번 주 의견</div><div class="v">${all.length}</div><div class="d">${label(a,'week')}</div></div>
+  const kb=searching?list:all;const cnt2=t=>kb.filter(r=>r.type===t).length,un2=kb.filter(r=>vTs(r)==='미답변').length;
+  if(searching)$('vKpi').innerHTML=`<div class="card kpi"><div class="muted">검색 결과</div><div class="v">${kb.length}</div><div class="d">${new Set(kb.map(r=>r.date)).size}일 · 최근 3개월</div></div>
+   <div class="card kpi"><div class="muted">칭찬</div><div class="v" style="color:var(--up)">${cnt2('칭찬')}</div><div class="d">&nbsp;</div></div>
+   <div class="card kpi${cnt2('불만')?' alert':''}"><div class="muted">불만</div><div class="v">${cnt2('불만')}</div><div class="d">건의 ${cnt2('건의')} · 기타 ${cnt2('기타')}</div></div>
+   <div class="card kpi"><div class="muted">미답변</div><div class="v">${un2}</div><div class="d">${kb.length?'답변 완료 '+(kb.length-un2)+'건':'&nbsp;'}</div></div>`;
+  else $('vKpi').innerHTML=`<div class="card kpi"><div class="muted">이번 주 의견</div><div class="v">${all.length}</div><div class="d">${label(a,'week')}</div></div>
    <div class="card kpi"><div class="muted">칭찬</div><div class="v" style="color:var(--up)">${cnt('칭찬')}</div><div class="d">&nbsp;</div></div>
    <div class="card kpi${cnt('불만')?' alert':''}"><div class="muted">불만</div><div class="v">${cnt('불만')}</div><div class="d">건의 ${cnt('건의')} · 기타 ${cnt('기타')}</div></div>
    <div class="card kpi"><div class="muted">미답변</div><div class="v">${un}</div><div class="d">${all.length?'답변 완료 '+(all.length-un)+'건':'&nbsp;'}</div></div>`;
   const ed=can('upload'),del=can('delete'),mo=m=>VMEALS.indexOf(m);
   let h='';
-  for(let i=0;i<7;i++){
-    const dt=pd(a);dt.setDate(dt.getDate()+i);const ds=fmt(dt),rows=list.filter(r=>r.date===ds).sort((x,y)=>mo(x.meal)-mo(y.meal)||String(x.createdAt).localeCompare(String(y.createdAt)));
+  const dlist=searching?[...new Set(list.map(r=>r.date))].sort().reverse():[0,1,2,3,4,5,6].map(i=>{const d=pd(a);d.setDate(d.getDate()+i);return fmt(d)});
+  if(searching&&!dlist.length)h='<p class="muted">최근 3개월('+vSince()+' 이후)에서 찾는 내용이 없어요.</p>';
+  for(const ds of dlist){
+    const dt=pd(ds),rows=list.filter(r=>r.date===ds).sort((x,y)=>mo(x.meal)-mo(y.meal)||String(x.createdAt).localeCompare(String(y.createdAt)));
     const day=st.days[ds],sat=day?agg(day.rows||[]).avg:null;
     const satTxt=sat!=null?` · 만족도 <b class="${r2(sat)<=LIMIT?'low':''}">${sat.toFixed(2)}</b>`:'';
     const filtering=!!(ty||ml||q||no),open=rows.length&&(st.v.open.has(ds)||filtering||st.v.edit&&rows.some(r=>r.id===st.v.edit));
     const c_=t=>rows.filter(r=>r.type===t).length,un_=rows.filter(r=>vTs(r)==='미답변').length;
     const sum=rows.length?[['칭찬',c_('칭찬')],['불만',c_('불만')],['건의',c_('건의')],['기타',c_('기타')]].filter(x=>x[1]).map(x=>`<span class="tag t-${x[0]}">${x[0]} ${x[1]}</span>`).join('')+(un_?`<span class="tag st-no">미답변 ${un_}</span>`:''):'';
-    h+=`<div class="vday${rows.length?'':' empty'}${open?' open':''}" data-day="${ds}"><button type="button" class="vhead" ${rows.length?`aria-expanded="${open?'true':'false'}"`:'disabled'}><span><span class="car">${rows.length?'▸':''}</span><span class="dt">${md(dt)} (${WD[dt.getDay()]})</span> <span class="muted">${rows.length?rows.length+'건':'기록 없음'}${satTxt}</span></span><span class="vsum">${sum}</span></button><div class="vbody">`;
+    h+=`<div class="vday${rows.length?'':' empty'}${open?' open':''}" data-day="${ds}"><button type="button" class="vhead" ${rows.length?`aria-expanded="${open?'true':'false'}"`:'disabled'}><span><span class="car">${rows.length?'▸':''}</span><span class="dt">${searching?ds:md(dt)} (${WD[dt.getDay()]})</span> <span class="muted">${rows.length?rows.length+'건':'기록 없음'}${satTxt}</span></span><span class="vsum">${sum}</span></button><div class="vbody">`;
     for(const r of rows){
       if(st.v.edit===r.id){h+=`<div class="vcard t-${esc(r.type)}" data-id="${r.id}"><div class="dhead"><label>날짜<input type="date" data-e="date" value="${esc(r.date)}"></label><label>끼니<select data-e="meal">${opt(VMEALS,r.meal)}</select></label></div>${itemForm({...r,custom:!!r.menu&&!dayMenus(r.date).some(c=>c.menu===r.menu&&c.corner===r.corner)},0,'vedit',r)}<div class="vacts"><button class="btn sm ok" data-esave="${r.id}">저장</button><button class="btn sm" data-ecancel="1">취소</button></div></div>`;continue}
       const s_=vTs(r);
@@ -1368,7 +1454,7 @@ function renderVocList(){
   $('vList').innerHTML=h;
 }
 $('vList').onchange=e=>{const t=e.target;if(t.dataset.f==='menusel'){const inp=t.parentElement.querySelector('[data-f="menu"]');inp.hidden=t.value!=='__c';if(t.value==='__c')inp.focus()}};
-$('vOpenAll').onclick=()=>{for(const r of st.v.items)st.v.open.add(r.date);renderVocList()};
+$('vOpenAll').onclick=()=>{for(const r of (st.v.all||st.v.items))st.v.open.add(r.date);renderVocList()};
 $('vCloseAll').onclick=()=>{st.v.open.clear();st.v.edit=null;renderVocList()};
 $('vList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.classList.contains('vhead')){const ds=b.parentElement.dataset.day;st.v.open.has(ds)?st.v.open.delete(ds):st.v.open.add(ds);renderVocList();return}
