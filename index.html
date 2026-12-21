@@ -260,6 +260,35 @@ select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 
 </section>
 
 <style>
+.bd .bhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}.bd .bhead h2{margin:0}
+.bd .bnote{font-size:12px;color:var(--sub);margin:0 0 8px}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,26%) 48px 52px minmax(70px,16%);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.brow .nm{font-weight:600;overflow-wrap:anywhere}.brow .sb{font-size:12px;color:var(--sub);font-weight:400}
+.brow .av{text-align:right;font-weight:700}.brow .cnt{text-align:right;font-size:13px;color:var(--sub)}
+.btrk{position:relative;height:10px;background:var(--soft);border-radius:5px}
+.btrk i{display:block;height:100%;border-radius:5px;background:var(--ink);opacity:.75}.btrk i.lo{background:var(--red);opacity:1}
+.btrk b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--sub);border-radius:1px}
+.gnb{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--soft)}
+.gnb span:nth-child(1){background:var(--up)}.gnb span:nth-child(2){background:var(--sub);opacity:.45}.gnb span:nth-child(3){background:var(--red)}
+.bhdr{font-size:12px;color:var(--sub);font-weight:600;padding:4px 0;border-bottom:1px solid var(--line)}.bhdr div:nth-child(n+3){text-align:right}
+details.bgrp>summary{list-style:none;cursor:pointer}details.bgrp>summary::-webkit-details-marker{display:none}
+details.bgrp>summary .nm::before{content:"▸";display:inline-block;width:16px;color:var(--sub);transition:transform .15s}
+details.bgrp[open]>summary .nm::before{transform:rotate(90deg)}
+details.bgrp>summary:hover{background:var(--soft)}
+.bkids{background:linear-gradient(var(--line),var(--line)) 6px 0/2px 100% no-repeat}.bkids .brow>div:first-child{padding-left:18px}
+.bkids .brow{padding:6px 0}.bkids .nm{font-weight:500}
+.bsec{font-size:13px;font-weight:700;padding:14px 0 4px;border-bottom:2px solid var(--ink)}
+.bleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--sub);margin-top:10px}.bleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+@media(max-width:600px){.brow{grid-template-columns:minmax(0,1fr) 44px 44px;row-gap:6px}.brow .btrk{grid-column:1/-1;grid-row:2}.brow .gnb{grid-column:1/-1;grid-row:3;height:6px}.bhdr{display:none}}
+</style>
+<section class="card bd" id="breakdown" style="margin-top:14px">
+  <div class="bhead"><h2>끼니별 만족도 <span class="muted" id="bsub"></span></h2></div>
+  <p class="bnote" id="bnote"></p>
+  <div id="btab"></div>
+  <div class="bleg"><span><i style="background:var(--ink);opacity:.75"></i>평균 점수 (1~3점)</span><span><i style="background:var(--red)"></i>2.7점 이하</span><span><i style="width:2px;background:var(--sub)"></i>선택 기간 평균</span><span><i style="background:var(--up)"></i>만족(G)</span><span><i style="background:var(--sub);opacity:.45"></i>보통(N)</span><span><i style="background:var(--red)"></i>불만(B)</span></div>
+</section>
+
+<style>
 .imp{margin:14px 0}.isum{margin:0 0 12px;font-size:15px}
 .icols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
 .icol h3{font-size:14px;margin:0 0 6px}.icol h3.dn{color:var(--red)}.icol h3.up{color:var(--up)}
@@ -562,6 +591,7 @@ function render(){
   const sorted=lows.slice().sort((x,y)=>agg([x]).avg-agg([y]).avg);st.lowRows=sorted;$('lowXls').hidden=!sorted.length;
   $('ltab').innerHTML=sorted.length?`<table class="stack lt"><thead><tr><th>날짜</th><th>메뉴</th><th class="n">평균</th><th class="n">응답</th><th class="n">G/N/B</th></tr></thead><tbody>${sorted.map((r,i)=>`<tr class="lowrow"${i>=5&&!st.lowAll?' hidden':''}><td>${label(r.date,'day')}<div class="sb">${esc(r.meal)}</div></td><td class="mn">${esc(r.menu)}${r.G+r.N+r.B<5?' <span class="few" title="응답이 5건 미만이라 점수가 크게 흔들릴 수 있어요">응답 적음</span>':''}<div class="sb">${esc(r.corner)}</div></td><td class="n low">${show(agg([r]).avg)}</td><td class="n">${r.G+r.N+r.B}</td><td class="n">${r.G}/${r.N}/${r.B}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">이 기간에는 2.7점 이하 메뉴가 없어요.</p>';
   if(sorted.length>5)$('ltab').insertAdjacentHTML('beforeend',`<div style="text-align:center;margin-top:10px"><button class="btn sm" type="button" id="lowMore">${st.lowAll?'접기 ▲':`나머지 ${sorted.length-5}개 더 보기 ▼`}</button></div>`);
+  renderBreak(cur);
   // 영향 분석
   renderImpact(cur);
   // 전체
@@ -578,6 +608,37 @@ function render(){
   draw();drawCal();
 }
 
+// ---------- 끼니·코너·메뉴별 ----------
+// 코너 표시 순서 (업로드 파일의 코너 이름을 그대로 쓰고, 아래 목록에 있으면 이 순서로 보여줘요)
+const CORNER_GROUPS=[['푸드코트',['Rice & Soup 1','Rice & Soup 2','Grill & Fry','Noodle Bar','Fresh Bowl','Burger&Pizza','Takeout']],['알파리움',['NC Takeout(알파리움) A','NC Takeout(알파리움) B','NC Takeout(알파리움) C','NC Takeout(알파리움) D','NC Takeout(알파리움) E']]];
+const cKey=c=>String(c||'').replace(/\s+/g,'').toLowerCase();
+const CORNER_IX=new Map(CORNER_GROUPS.flatMap(([g,l],gi)=>l.map((c,i)=>[cKey(c),{g,o:gi*100+i}])));
+const cInfo=c=>CORNER_IX.get(cKey(c))||(/알파리움/.test(c)?{g:'알파리움',o:199}:{g:'기타',o:999});
+const cCmp=(a,b)=>cInfo(a).o-cInfo(b).o||String(a).localeCompare(String(b));
+function grpBy(rs,kf){const m=new Map();for(const r of rs){if(r.G+r.N+r.B===0)continue;const k=kf(r);(m.get(k)||m.set(k,[]).get(k)).push(r)}return m}
+function renderBreak(cur){
+  const v='meal',mo=m=>{const i=MEALS.indexOf(m);return i<0?9:i},A=agg(cur).avg,multi=st.gran!=='day';
+  $('bsub').textContent=st.key?label(st.key,st.gran):'';
+  const gnb=rs=>{let G=0,N=0,B=0;for(const r of rs){G+=r.G;N+=r.N;B+=r.B}const n=G+N+B||1,p=x=>(x/n*100).toFixed(1)+'%';return `<div class="gnb" title="만족 ${G} · 보통 ${N} · 불만 ${B} (불만 ${Math.round(B/n*100)}%)"><span style="width:${p(G)}"></span><span style="width:${p(N)}"></span><span style="width:${p(B)}"></span></div>`};
+  const row=(name,sub,rs)=>{const a=agg(rs),lo=a.avg!=null&&r2(a.avg)<=LIMIT,w=a.avg==null?0:Math.max(2,(a.avg-1)/2*100);
+    return `<div class="brow"><div class="nm">${esc(name)}${a.n<5?' <span class="few" title="응답이 5건 미만이라 점수가 크게 흔들릴 수 있어요">응답 적음</span>':''}${sub?`<div class="sb">${sub}</div>`:''}</div><div class="btrk"><i class="${lo?'lo':''}" style="width:${w.toFixed(1)}%"></i>${A!=null?`<b style="left:calc(${((A-1)/2*100).toFixed(1)}% - 1px)" title="선택 기간 평균 ${A.toFixed(2)}"></b>`:''}</div><div class="av${lo?' low':''}">${show(a.avg)}</div><div class="cnt">${a.n.toLocaleString()}명</div>${gnb(rs)}</div>`};
+  const hdr=`<div class="brow bhdr"><div>${{meal:'끼니',corner:'코너',menu:'메뉴'}[v]}</div><div>평균 점수</div><div>평균</div><div>응답</div><div>만족·보통·불만</div></div>`;
+  const served=rs=>{const d=new Set(rs.map(r=>r.date+r.meal)).size;return multi&&d>1?d+'회 제공':''};
+  const menuRows=(rs,subFn,sortFn)=>{const g=[...grpBy(rs,r=>[r.meal,r.corner,r.menu].join('\u241F')).values()];g.sort(sortFn||((x,y)=>mo(x[0].meal)-mo(y[0].meal)||cCmp(x[0].corner,y[0].corner)||x[0].menu.localeCompare(y[0].menu)));return g.map(x=>row(x[0].menu||'(메뉴 없음)',subFn(x),x)).join('')};
+  const join=a=>a.filter(Boolean).map(esc).join(' · ');
+  let h='',note='';
+  if(!cur.some(r=>r.G+r.N+r.B>0)){$('btab').innerHTML='<p class="muted">이 기간에 평가된 메뉴가 없어요.</p>';$('bnote').textContent='';return}
+  if(v==='meal'){
+    const g=grpBy(cur,r=>r.meal);
+    h=[...g.keys()].sort((a,b)=>mo(a)-mo(b)).map(m=>{const rs=g.get(m),nm=new Set(rs.map(r=>r.corner+'\u241F'+r.menu)).size;
+      return `<details class="bgrp" data-m="${esc(m)}"${st.bOpen&&st.bOpen.has(m)?' open':''}><summary>${row(m||'(끼니 없음)',`메뉴 ${nm}개`,rs)}</summary><div class="bkids">${menuRows(rs,x=>join([x[0].corner,served(x)]))}</div></details>`}).join('');
+    note='조식·중식·석식을 누르면 그 끼니의 코너·메뉴별 점수가 펼쳐져요.';
+  }
+  $('bnote').innerHTML=note;$('btab').innerHTML=hdr+h;
+}
+
+// 펼친 끼니는 다시 그려도 펼친 채로 둬요 (처음에는 모두 접힘)
+$('btab').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||d.dataset.m==null)return;st.bOpen=st.bOpen||new Set();d.open?st.bOpen.add(d.dataset.m):st.bOpen.delete(d.dataset.m)},true);
 // ---------- 영향 분석 ----------
 function renderImpact(cur){
   if(st.gran==='year'){
