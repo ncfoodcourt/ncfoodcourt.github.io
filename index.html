@@ -470,7 +470,9 @@ tr.lowrow td{background:var(--redbg)}
 .wkt .mm{font-weight:700;font-size:14px}.wkt .sd{color:var(--sub);margin-top:2px}.wkt .ft{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:var(--sub)}
 .wkt .sc{font-weight:700;color:var(--ink)}.wkt .sc.low{color:var(--red)}
 .wkt .pt{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 6px;font-size:11px}
-.wlist{display:flex;flex-wrap:wrap;gap:6px}.wlist button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wlist{display:grid;grid-template-columns:repeat(5,minmax(64px,auto));gap:6px}.wlist .ph{visibility:hidden}
+.calg.wkc{grid-template-columns:repeat(7,1fr)}.calg.wkc .cd.inw{background:var(--soft)}.calg.wkc .cd.sel{background:var(--ink);color:var(--bg)}
+.calg.wkc .w:first-child{color:var(--sub)}.calg.wkc .w:nth-child(7){color:var(--red)}.wk .per #nCalBtn{white-space:nowrap;flex:none;width:auto;padding:0 12px}.wk .per{flex:none}.wk .cal{left:auto;right:0}@media(max-width:600px){.wk .cal{right:auto;left:0}}.wlist button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .nup{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 </style>
 <div class="mnav"><h2>메뉴</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="nBack">← 처음 화면</button></div></div>
@@ -483,7 +485,7 @@ tr.lowrow td{background:var(--redbg)}
 </section>
 <section class="card" id="nWeek">
   <h2>주간 메뉴표 <span class="muted" id="nWsub"></span></h2>
-  <div class="wk"><button class="btn sm" type="button" id="nPrev" aria-label="이전 주">‹</button><div class="wlist" id="nWl"></div><button class="btn sm" type="button" id="nNext" aria-label="다음 주">›</button></div>
+  <div class="wk"><button class="btn sm" type="button" id="nPrev" aria-label="이전 주">‹</button><div class="wlist" id="nWl"></div><button class="btn sm" type="button" id="nNext" aria-label="다음 주">›</button><div class="per"><button class="btn sm" type="button" id="nCalBtn" aria-haspopup="dialog" aria-expanded="false">달력에서 주 선택 ▾</button><div class="cal" id="nCal" hidden role="dialog" aria-label="주 선택"></div></div></div>
   <div class="scroll" id="nTab"></div>
   <p class="muted" style="margin-top:8px">점수는 그날 만족도 파일에서 같은 끼니·코너(또는 이름이 비슷한 메뉴)를 찾아 붙인 거예요. 만족도가 아직 없거나 만족도 조사 대상이 아닌 코너는 점수 없이 메뉴만 보여요.</p>
 </section>
@@ -568,16 +570,20 @@ function menuLines(v){
   for(const l of ls){const p=out[out.length-1];if(p!=null&&(/^[&(*+]/.test(l)||/[&+]$/.test(p)||/^\[[^\]]*\]$/.test(p)))out[out.length-1]+=(/^[&+*]/.test(l)||/[&+\]]$/.test(p)?'':' ')+l;else out.push(l)}
   return out;
 }
-function parseMenuBook(buf){
+function parseMenuBook(buf,fname){
   const wb=XLSX.read(buf,{type:'array',cellDates:true}),out={};
   // 운영사 작업 파일은 「메뉴,식수,g」 시트만 읽어요 (다른 시트는 같은 내용의 게시용·요일별 사본)
   const names=wb.SheetNames.includes('메뉴,식수,g')?['메뉴,식수,g']:wb.SheetNames;
   for(const name of names){
     const aoa=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});
-    const hi=aoa.findIndex(r=>r&&r.some(c=>String(c??'').trim()==='구분')&&r.some(c=>c instanceof Date));
+    // 날짜 칸: 날짜 형식, 엑셀 날짜 숫자, 또는 「09월28일」·「9/28」 같은 글자(연도는 파일 이름이나 올해로 정해요)
+    const fy=String(fname||'').match(/(20\d\d)[.\-_ ]?(\d{1,2})/),baseY=fy?+fy[1]:new Date().getFullYear(),baseM=fy?+fy[2]:new Date().getMonth()+1;
+    const txtD=c=>{if(typeof c!=='string')return null;const m=c.replace(/\s/g,'').match(/^(?:(\d{4})[.\-/년])?(\d{1,2})(?:월|[.\-/])(\d{1,2})일?(?:\(.\))?$/);if(!m)return null;const mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return null;let y=m[1]?+m[1]:baseY;if(!m[1]&&mo-baseM>6)y--;else if(!m[1]&&baseM-mo>6)y++;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
+    const isD=c=>c instanceof Date||(typeof c==='number'&&c>40000&&c<60000)||!!txtD(c);
+    const hi=aoa.findIndex(r=>r&&r.some(c=>String(c??'').trim()==='구분')&&r.some(isD));
     if(hi<0)continue;
     const H=aoa[hi],mc=H.findIndex(c=>String(c??'').trim()==='구분'),cc=mc+1,cols=[];
-    H.forEach((c,i)=>{const d=c instanceof Date?normDate(c):null;if(d)cols.push({i,d})});
+    H.forEach((c,i)=>{const d=txtD(c)||(isD(c)?normDate(c):null);if(d)cols.push({i,d})});
     cols.forEach((c,j)=>{const end=j+1<cols.length?cols[j+1].i:H.length,f=t=>{for(let x=c.i+1;x<end;x++)if(String(H[x]??'').replace(/\s/g,'').startsWith(t))return x;return -1};c.p=f('준비');c.a=f('실제')});
     let meal='',last=null;
     for(const r of aoa.slice(hi+1)){
@@ -595,6 +601,7 @@ function parseMenuBook(buf){
     }
     if(Object.keys(out).length)break;
   }
+  if(!Object.keys(out).length&&wb.SheetNames.includes('메뉴,식수,g'))throw new Error('「메뉴,식수,g」 시트에서 「구분」 칸과 날짜 줄을 찾지 못했어요. 시트 맨 위 날짜 칸이 날짜 형식인지 확인해 주세요.');
   return Object.keys(out).length?out:null;
 }
 async function pushMenus(menus){
@@ -645,7 +652,7 @@ async function handle(files){
   try{
     for(const f of files){
       say(f.name+' 읽는 중…');
-      const buf=await f.arrayBuffer(),mb=parseMenuBook(buf);
+      const buf=await f.arrayBuffer(),mb=parseMenuBook(buf,f.name);
       if(mb){
         const ds=Object.keys(mb).sort(),cnt=ds.reduce((t,d)=>t+mb[d].length,0),now=new Date().toISOString(),body={};
         for(const d of ds)body[d]={items:mb[d],file:f.name,uploadedAt:now,by:st.me?st.me.id:null,byName:st.me?st.me.name:''};
@@ -671,7 +678,7 @@ async function handle(files){
     const rp=[...replaced].sort().map(d=>label(d,'day'));
     say(`${menuMsg.length?menuMsg.join(' / ')+' / 만족도 ':''}저장 완료 · ${seen.size}일치 ${rows}행 (새 날짜 ${fresh}일${rp.length?` · 중복 날짜 ${rp.length}일은 기존 데이터를 지우고 새 파일로 교체: ${rp.join(', ')}`:''}${dups?` · 파일 안 중복 행 ${dups}개 제거`:''})`);
     render();
-  }catch(e){say('업로드 실패: '+(e.message||e),true)}
+  }catch(e){say(e&&e.name==='NotReadableError'?'업로드 실패: 브라우저가 파일을 읽지 못했어요. 엑셀에서 파일을 닫거나, 파일을 바탕화면 등에 「다른 이름으로 저장」한 뒤 그 파일을 다시 골라 주세요. 회사 보안(DRM)이 걸린 파일이면 보안을 해제한 사본으로 올려 주세요.':e&&/password|encrypt|CFB|Unsupported file|zip/i.test(e.message||'')?'업로드 실패: 엑셀 파일이 암호나 회사 보안(DRM)으로 잠겨 있어 읽지 못했어요. 보안을 해제한 사본으로 올려 주세요.':'업로드 실패: '+(e.message||e),true)}
 }
 $('pick').onclick=()=>$('file').click();
 $('file').onchange=e=>{handle([...e.target.files]);e.target.value=''};
@@ -792,7 +799,8 @@ function renderMenuPage(){
   const ws=[...new Set(Object.keys(st.menus||{}).map(monday))].sort();
   if(!ws.includes(st.nWeek))st.nWeek=ws.at(-1)||null;
   const wi=ws.indexOf(st.nWeek);$('nPrev').disabled=wi<=0;$('nNext').disabled=wi<0||wi>=ws.length-1;
-  $('nWl').innerHTML=ws.slice(Math.max(0,wi-3),wi+4).map(w=>`<button class="btn sm" type="button" data-w="${w}" aria-pressed="${w===st.nWeek}">${label(w,'week',true)}</button>`).join('');
+  $('nWl').innerHTML=[-2,-1,0,1,2].map(o=>{const w=ws[wi+o];return w&&wi>=0?`<button class="btn sm" type="button" data-w="${w}" aria-pressed="${o===0}">${label(w,'week',true)}</button>`:'<span class="btn sm ph" aria-hidden="true"></span>'}).join('');
+  drawWeekCal();
   if(!st.nWeek){$('nWsub').textContent='';$('nTab').innerHTML='<p class="muted">아직 올린 메뉴표가 없어요. 위의 「메뉴표 업로드」로 올려 주세요.</p>';return}
   $('nWsub').textContent=label(st.nWeek,'week');
   const ds=Object.keys(st.menus).filter(d=>monday(d)===st.nWeek).sort(),sat=new Map();
@@ -809,6 +817,22 @@ function renderMenuPage(){
   }
   $('nTab').innerHTML=`<table class="wkt"><thead><tr><th></th><th>코너</th>${ds.map(d=>`<th>${label(d,'day')}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
 }
+// 달력에서 주 고르기 (월요일 시작, 메뉴표가 있는 날만 누를 수 있어요)
+function drawWeekCal(){
+  const c=$('nCal');if(c.hidden)return;
+  const y=st.nCalM.getFullYear(),mo=st.nCalM.getMonth(),first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate(),M=st.menus||{};
+  let h=`<div class="calh"><button type="button" data-nm="-1" aria-label="이전 달">‹</button><b>${y}년 ${mo+1}월</b><button type="button" data-nm="1" aria-label="다음 달">›</button></div><div class="calg wkc">`+['월','화','수','목','금','토','일'].map(w=>`<div class="w">${w}</div>`).join('');
+  for(let i=0;i<(first.getDay()+6)%7;i++)h+='<span></span>';
+  for(let d=1;d<=days;d++){const ds=fmt(new Date(y,mo,d)),w=monday(ds),sel=w===st.nWeek,has=Object.keys(M).some(k=>monday(k)===w);
+    h+=has?`<button type="button" class="cd${sel?' sel':' inw'}" data-nw="${w}">${d}</button>`:`<span class="cd">${d}</span>`}
+  h+='</div><div class="calf">메뉴표가 있는 주만 선택돼요 · 아무 날짜나 누르면 그 주로 이동</div>';
+  c.innerHTML=h;
+}
+function closeWeekCal(){$('nCal').hidden=true;$('nCalBtn').setAttribute('aria-expanded','false')}
+$('nCalBtn').onclick=e=>{e.stopPropagation();const c=$('nCal');if(!c.hidden)return closeWeekCal();const d=st.nWeek?pd(st.nWeek):new Date();st.nCalM=new Date(d.getFullYear(),d.getMonth(),1);c.hidden=false;$('nCalBtn').setAttribute('aria-expanded','true');drawWeekCal()};
+$('nCal').onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-nm]');if(m){st.nCalM.setMonth(st.nCalM.getMonth()+Number(m.dataset.nm));drawWeekCal();return}const b=e.target.closest('button[data-nw]');if(b){st.nWeek=b.dataset.nw;closeWeekCal();renderMenuPage()}};
+document.addEventListener('click',()=>{if(!$('nCal').hidden)closeWeekCal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('nCal').hidden){closeWeekCal();$('nCalBtn').focus()}});
 $('nPrev').onclick=()=>{const ws=[...new Set(Object.keys(st.menus||{}).map(monday))].sort(),i=ws.indexOf(st.nWeek);if(i>0){st.nWeek=ws[i-1];renderMenuPage()}};
 $('nNext').onclick=()=>{const ws=[...new Set(Object.keys(st.menus||{}).map(monday))].sort(),i=ws.indexOf(st.nWeek);if(i>=0&&i<ws.length-1){st.nWeek=ws[i+1];renderMenuPage()}};
 $('nWl').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(b){st.nWeek=b.dataset.w;renderMenuPage()}});
