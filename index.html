@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>푸드코트 만족도 관리</title>
+<title>푸드코트 운영 관리</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -69,7 +69,7 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
 <body>
 <div class="authwrap" id="auth" hidden>
   <div class="authbox">
-    <h1>푸드코트 만족도 관리</h1>
+    <h1>푸드코트 운영 관리</h1>
     <p class="lead" id="alead">이름과 비밀번호로 로그인하거나 참여를 요청하세요.</p>
 
     <form id="fSetup" hidden>
@@ -197,15 +197,33 @@ th{font-size:12px;color:var(--sub);font-weight:600}td.n,th.n{text-align:right}
 .msg.err{color:var(--red)}
 </style>
 <header class="top">
-  <div><h1>푸드코트 만족도</h1><div class="muted" id="range">데이터를 불러오는 중…</div></div>
-  <div class="who"><span class="nm" id="meName"></span><span class="role" id="meRole"></span><button class="btn sm" type="button" id="goVoc" hidden>고객의 소리</button><button class="btn sm" type="button" id="goMembers" hidden>회원 관리<span class="badge" id="pendCnt" hidden>0</span></button><button class="btn sm" type="button" id="goAcct">내 정보</button><button class="btn sm" type="button" id="logout">로그아웃</button></div>
+  <div><h1><button type="button" id="goHome" class="hlink" title="처음 화면으로">푸드코트 운영 관리</button></h1><div class="muted" id="range">데이터를 불러오는 중…</div></div>
+  <div class="who"><span class="nm" id="meName"></span><span class="role" id="meRole"></span><button class="btn sm" type="button" id="goSat" hidden>만족도</button><button class="btn sm" type="button" id="goMenu" hidden>메뉴 관리</button><button class="btn sm" type="button" id="goVoc" hidden>고객의 소리</button><button class="btn sm" type="button" id="goMembers" hidden>회원 관리<span class="badge" id="pendCnt" hidden>0</span></button><button class="btn sm" type="button" id="goAcct">내 정보</button><button class="btn sm" type="button" id="logout">로그아웃</button></div>
 </header>
 <div class="xfer" id="xferBox" role="alert" hidden><p id="xferText"></p><div class="acts"><button class="btn sm ok" type="button" id="xferYes">수락</button><button class="btn sm danger" type="button" id="xferNo">거절</button></div></div>
-<div id="dash">
+<style>
+.hlink{all:unset;cursor:pointer}.hlink:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.home{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:8px 0 20px}
+.hcard{display:flex;flex-direction:column;gap:8px;text-align:left;min-height:180px;padding:22px 20px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.hcard:hover{border-color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.07)}
+.hcard .ic{width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
+.hcard .ic svg{width:24px;height:24px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hcard b{font-size:20px;line-height:1.2}.hcard .ds{color:var(--sub);font-size:14px}
+.hcard .stt{margin-top:auto;font-size:14px;font-weight:600}.hcard .stt .low{color:var(--red)}
+@media(prefers-reduced-motion:reduce){.hcard{transition:none}}
+</style>
+<div id="home" hidden>
+  <div class="home">
+    <button class="hcard" type="button" data-go="sat"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 16l4-5 3 3 5-7"/></svg></span><b>푸드코트 만족도</b><span class="ds">일·주·월·연 만족도 추이, 끼니별 점수, 저평점 메뉴</span><span class="stt" id="hSat"></span></button>
+    <button class="hcard" type="button" data-go="menu"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h4"/></svg></span><b>메뉴 관리</b><span class="ds">주간 메뉴표 올리기, 메뉴 검색, 반찬 구성 확인</span><span class="stt" id="hMenu"></span></button>
+    <button class="hcard" type="button" data-go="voc"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><b>고객의 소리</b><span class="ds">손글씨 의견 사진 정리, 운영사 답변, 지난 의견 검색</span><span class="stt" id="hVoc"></span></button>
+  </div>
+</div>
+<div id="dash" hidden>
 <div class="drop" id="drop">
   <button class="btn pri" id="pick" type="button">엑셀 업로드</button>
   <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
-  <div class="msg" id="msg">코너별현황 엑셀을 끌어다 놓거나 선택하세요. 이미 있는 날짜가 들어 있으면 기존 데이터를 자동으로 지우고 새 파일로 교체해요.</div>
+  <div class="msg" id="msg">코너별현황 엑셀이나 주간 메뉴표 엑셀을 끌어다 놓거나 선택하세요. 파일 종류는 자동으로 알아봐요. 이미 있는 날짜가 들어 있으면 기존 데이터를 지우고 새 파일로 교체해요.</div>
 </div>
 
 <style>
@@ -287,6 +305,15 @@ details.bgrp>summary:hover{background:var(--soft)}
   <div id="btab"></div>
   <div class="bleg"><span><i style="background:var(--ink);opacity:.75"></i>평균 점수 (1~3점)</span><span><i style="background:var(--red)"></i>2.7점 이하</span><span><i style="width:2px;background:var(--sub)"></i>선택 기간 평균</span><span><i style="background:var(--up)"></i>만족(G)</span><span><i style="background:var(--sub);opacity:.45"></i>보통(N)</span><span><i style="background:var(--red)"></i>불만(B)</span></div>
 </section>
+
+<style>
+.comp{font-size:12px;color:var(--sub);margin-top:2px;overflow-wrap:anywhere}.comp .pt{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-right:4px;font-size:11px}
+.ms .mq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.ms .mq input{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+.ms .msum{margin:4px 0 10px;font-size:15px}.ms mark{background:#ffd84a;color:#151617;border-radius:2px}
+.ms table td{vertical-align:top}.ms td.mc{white-space:normal;min-width:220px}.ms .mm{font-weight:700}.ms .ms2{font-size:13px;color:var(--sub)}
+.ms .tg{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px;color:var(--sub);white-space:nowrap}
+.ms tr[hidden]{display:none!important}
+</style>
 
 <style>
 .imp{margin:14px 0}.isum{margin:0 0 12px;font-size:15px}
@@ -387,7 +414,7 @@ tr.lowrow td{background:var(--redbg)}
 .vacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 @media(max-width:600px){.ditem,.vedit{grid-template-columns:1fr 1fr}.ditem textarea,.vedit textarea{grid-column:1/-1}}
 </style>
-<div class="mnav"><h2>고객의 소리</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="vGoSearch2">🔍 지난 의견 검색</button><button class="btn" type="button" id="vBack">← 대시보드로 돌아가기</button></div></div>
+<div class="mnav"><h2>고객의 소리</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="vGoSearch2">🔍 지난 의견 검색</button><button class="btn" type="button" id="vBack">← 처음 화면</button></div></div>
 <section class="card" id="vUp">
   <div class="vdrop" id="vDrop">
     <button class="btn pri" type="button" id="vPick">VOC 카드 사진 올리기</button>
@@ -419,7 +446,7 @@ tr.lowrow td{background:var(--redbg)}
 .sres .ty{font-weight:700;white-space:nowrap}.ty-칭찬{color:var(--up)}.ty-불만{color:var(--red)}.ty-건의{color:#b26a00}
 .sres .rp{color:var(--sub);font-size:13px;margin-top:4px}.sres a{color:inherit;text-decoration:underline;cursor:pointer;white-space:nowrap}
 </style>
-<div class="mnav"><h2>지난 의견 검색</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="sToVoc">← 고객의 소리로</button><button class="btn" type="button" id="sBack">대시보드</button></div></div>
+<div class="mnav"><h2>지난 의견 검색</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="sToVoc">← 고객의 소리로</button><button class="btn" type="button" id="sBack">처음 화면</button></div></div>
 <section class="card">
 <form class="sbar" id="sForm">
   <input type="search" id="sQ" placeholder="찾을 단어 (예: 피자, 고등어, 짜요)" autocomplete="off">
@@ -433,12 +460,40 @@ tr.lowrow td{background:var(--redbg)}
 <section class="card" id="sOut" hidden><div class="scroll"><table class="sres"><thead><tr><th>날짜</th><th>끼니</th><th>유형</th><th>메뉴</th><th>내용 / 답변</th><th>상태</th></tr></thead><tbody id="sBody"></tbody></table></div>
 <p class="muted" style="margin-top:8px">날짜를 누르면 그 주의 고객의 소리 화면으로 이동해요.</p></section>
 </div>
+<div id="npage" hidden>
+<style>
+.wk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.wkt{border-collapse:separate;border-spacing:0;min-width:900px;font-size:13px}
+.wkt th,.wkt td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top;white-space:normal}
+.wkt thead th{font-size:13px;color:var(--ink);background:var(--soft);text-align:left}
+.wkt th.ml{font-size:14px;color:var(--ink);background:var(--soft);width:48px}.wkt th.cr{color:var(--ink);font-weight:600;width:120px;overflow-wrap:anywhere}
+.wkt .mm{font-weight:700;font-size:14px}.wkt .sd{color:var(--sub);margin-top:2px}.wkt .ft{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:var(--sub)}
+.wkt .sc{font-weight:700;color:var(--ink)}.wkt .sc.low{color:var(--red)}
+.wkt .pt{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 6px;font-size:11px}
+.wlist{display:flex;flex-wrap:wrap;gap:6px}.wlist button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nup{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style>
+<div class="mnav"><h2>메뉴</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="nBack">← 처음 화면</button></div></div>
+<section class="card" id="nUpBox" style="margin-bottom:14px"><div class="nup"><button class="btn pri" type="button" id="nPick">메뉴표 업로드</button><input type="file" id="nFile" accept=".xlsx,.xls" multiple hidden><div class="msg" id="nMsg" style="flex:1 1 240px;font-size:14px">운영사와 같이 쓰는 확정 메뉴 파일(「메뉴,식수,g」 시트)이나 주간 메뉴표를 올리세요. 같은 날짜의 메뉴표를 다시 올리면 새 파일로 바뀌어요.</div></div></section>
+<section class="card ms" id="msearch" style="margin-bottom:14px">
+  <h2>메뉴 검색 <span class="muted">언제 나왔고, 만족도와 반찬 구성은 어땠는지</span></h2>
+  <form class="mq" id="mqForm"><input id="mq" type="search" placeholder="메뉴 이름 (예: 제육볶음, 제육)" aria-label="메뉴 이름" autocomplete="off"><button class="btn pri" type="submit">검색</button></form>
+  <p class="muted" id="mnote"></p>
+  <div id="mout"></div>
+</section>
+<section class="card" id="nWeek">
+  <h2>주간 메뉴표 <span class="muted" id="nWsub"></span></h2>
+  <div class="wk"><button class="btn sm" type="button" id="nPrev" aria-label="이전 주">‹</button><div class="wlist" id="nWl"></div><button class="btn sm" type="button" id="nNext" aria-label="다음 주">›</button></div>
+  <div class="scroll" id="nTab"></div>
+  <p class="muted" style="margin-top:8px">점수는 그날 만족도 파일에서 같은 끼니·코너(또는 이름이 비슷한 메뉴)를 찾아 붙인 거예요. 만족도가 아직 없거나 만족도 조사 대상이 아닌 코너는 점수 없이 메뉴만 보여요.</p>
+</section>
+</div>
 <div id="mpage" hidden>
 <style>
 .mnav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .mnav h2{font-size:20px;margin:0}
 </style>
-<div class="mnav"><h2>회원 관리</h2><button class="btn" type="button" id="backDash">← 대시보드로 돌아가기</button></div>
+<div class="mnav"><h2>회원 관리</h2><button class="btn" type="button" id="backDash">← 처음 화면</button></div>
 <style>
 .mem{border-color:var(--line)}
 .mem h3{font-size:14px;margin:14px 0 6px}
@@ -503,6 +558,62 @@ const show=x=>x==null?'—':x.toFixed(2);
 function allRows(){const out=[];for(const d of Object.keys(st.days).sort())for(const r of st.days[d].rows||[])out.push({...r,date:d});return out}
 const filt=rows=>rows.filter(r=>(!st.b||r.bld===st.b)&&(!st.m||r.meal===st.m));
 
+// ---------- 주간 메뉴표 읽기 ----------
+// 맨 위 줄에 「구분」과 날짜들이 있는 표. 날짜 칸 = 메뉴, 날짜 +2칸 = 준비 식수, 「메인」 줄 = 주재료
+const SKIP_CORNER=/소계|^계$|선식|^사이드|^선식사이드/;
+const SKIP_TEXT=/^(미운영|사이드 택1|유산균or과일)/;
+const cornerName=v=>String(v??'').replace(/_x000D_/g,'').replace(/\s*\n\s*/g,' ').replace(/\s*&\s*/g,' & ').replace(/\s+/g,' ').trim();
+function menuLines(v){
+  const ls=String(v??'').replace(/_x000D_/g,'').split(/\n/).map(x=>x.trim()).filter(Boolean),out=[];
+  for(const l of ls){const p=out[out.length-1];if(p!=null&&(/^[&(*+]/.test(l)||/[&+]$/.test(p)||/^\[[^\]]*\]$/.test(p)))out[out.length-1]+=(/^[&+*]/.test(l)||/[&+\]]$/.test(p)?'':' ')+l;else out.push(l)}
+  return out;
+}
+function parseMenuBook(buf){
+  const wb=XLSX.read(buf,{type:'array',cellDates:true}),out={};
+  // 운영사 작업 파일은 「메뉴,식수,g」 시트만 읽어요 (다른 시트는 같은 내용의 게시용·요일별 사본)
+  const names=wb.SheetNames.includes('메뉴,식수,g')?['메뉴,식수,g']:wb.SheetNames;
+  for(const name of names){
+    const aoa=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});
+    const hi=aoa.findIndex(r=>r&&r.some(c=>String(c??'').trim()==='구분')&&r.some(c=>c instanceof Date));
+    if(hi<0)continue;
+    const H=aoa[hi],mc=H.findIndex(c=>String(c??'').trim()==='구분'),cc=mc+1,cols=[];
+    H.forEach((c,i)=>{const d=c instanceof Date?normDate(c):null;if(d)cols.push({i,d})});
+    cols.forEach((c,j)=>{const end=j+1<cols.length?cols[j+1].i:H.length,f=t=>{for(let x=c.i+1;x<end;x++)if(String(H[x]??'').replace(/\s/g,'').startsWith(t))return x;return -1};c.p=f('준비');c.a=f('실제')});
+    let meal='',last=null;
+    for(const r of aoa.slice(hi+1)){
+      if(!r)continue;
+      const a=String(r[mc]??'').trim();if(a){if(/계/.test(a)){last=null;continue}meal=a.replace(/\s+/g,'')}
+      const b=cornerName(r[cc]);
+      if(/^메인/.test(b)){if(last)for(const c of cols){const it=last[c.d],v=String(r[c.i]??'').trim();if(it&&v)it.prot=v}continue}
+      if(!b||SKIP_CORNER.test(b)){last=null;continue}
+      last={};
+      for(const c of cols){
+        const ls=menuLines(r[c.i]);if(!ls.length||SKIP_TEXT.test(ls[0]))continue;
+        const it={meal,corner:b,main:ls[0],sides:ls.slice(1),prot:'',prep:c.p>=0?num(r[c.p]):0,actual:c.a>=0?num(r[c.a]):0};
+        (out[c.d]=out[c.d]||[]).push(it);last[c.d]=it;
+      }
+    }
+    if(Object.keys(out).length)break;
+  }
+  return Object.keys(out).length?out:null;
+}
+async function pushMenus(menus){
+  const byM={};for(const [d,x] of Object.entries(menus))(byM[d.slice(0,7)]=byM[d.slice(0,7)]||{})[d]=x;
+  for(const [m,mm] of Object.entries(byM)){const body={menus:mm};if(!(st.monthIds||new Set()).has(m))body.days={};await fs.collection('months').doc(m).set(body,{merge:true})}
+}
+// 만족도 행(날짜·끼니·코너·메인 메뉴)에 맞는 메뉴표 항목 찾기
+const nm_=t=>String(t||'').toLowerCase().replace(/[\s()\[\]*&+.,·/_-]/g,'');
+function simMenu(a,b){a=nm_(a);b=nm_(b);if(!a||!b)return 0;if(a.includes(b)||b.includes(a))return 1;const g=t=>{const o=new Map();for(let i=0;i<t.length-1;i++){const k=t.slice(i,i+2);o.set(k,(o.get(k)||0)+1)}return o};const x=g(a),y=g(b);let n=0;for(const [k,v] of x)n+=Math.min(v,y.get(k)||0);return 2*n/Math.max(1,a.length-1+b.length-1)}
+function menuFor(r){
+  const its=((st.menus||{})[r.date]||{}).items||[];if(!its.length)return null;
+  const same=its.filter(x=>x.meal===r.meal);
+  const byC=same.filter(x=>cKey(x.corner)===cKey(r.corner));
+  if(byC.length===1)return byC[0];
+  let best=null,bs=0;for(const x of(byC.length?byC:same)){const v=simMenu(r.menu,x.main);if(v>bs){bs=v;best=x}}
+  return bs>=(byC.length?0.2:0.5)?best:null;
+}
+const compHtml=it=>it?`<div class="comp">${it.prot?`<span class="pt">${esc(it.prot)}</span>`:''}${it.sides.map(esc).join(' · ')}</div>`:'';
+
 // ---------- 엑셀 읽기 ----------
 const COLS={date:'날짜',bld:'건물',meal:'구분',corner:'코너',menu:'메인 메뉴',served:'배식',prep:'준비',G:'G',N:'N',B:'B'};
 function parseBook(buf){
@@ -526,15 +637,25 @@ function parseBook(buf){
   for(const d in out){const m=new Map();for(const r of out[d]){const k=[r.bld,r.meal,r.corner,r.menu].join('|');if(m.has(k))dup++;m.set(k,r)}out[d]=[...m.values()]}
   return{out,bad,dup};
 }
-function say(t,err){$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')}
+function say(t,err){const m=$(st.sayTo||'msg');m.textContent=t;m.className='msg'+(err?' err':'')}
 async function handle(files){
   if(!st.canWrite)return;
   if(typeof XLSX==='undefined'){say('엑셀 읽기 도구를 불러오지 못했어요. 새로고침 후 다시 시도하세요.',true);return}
-  let fresh=0,rows=0,last=null,dups=0;const replaced=new Set(),seen=new Set();
+  let fresh=0,rows=0,last=null,dups=0;const replaced=new Set(),seen=new Set();const menuMsg=[];
   try{
     for(const f of files){
       say(f.name+' 읽는 중…');
-      const{out,bad,dup}=parseBook(await f.arrayBuffer());dups+=dup;
+      const buf=await f.arrayBuffer(),mb=parseMenuBook(buf);
+      if(mb){
+        const ds=Object.keys(mb).sort(),cnt=ds.reduce((t,d)=>t+mb[d].length,0),now=new Date().toISOString(),body={};
+        for(const d of ds)body[d]={items:mb[d],file:f.name,uploadedAt:now,by:st.me?st.me.id:null,byName:st.me?st.me.name:''};
+        const had=ds.filter(d=>(st.menus||{})[d]);
+        try{await pushMenus(body)}catch(err){say('메뉴표 저장 실패: '+fbErr(err),true);return}
+        st.menus=st.menus||{};Object.assign(st.menus,body);st.nWeek=monday(ds.at(-1));
+        menuMsg.push(`주간 메뉴표 저장 완료 · ${label(ds[0],'day')} ~ ${label(ds.at(-1),'day')} · ${ds.length}일치 메뉴 ${cnt}개${had.length?` · 이미 있던 ${had.length}일치 메뉴표는 새 파일로 교체`:''}`);say(menuMsg.join(' / '));
+        render();continue;
+      }
+      const{out,bad,dup}=parseBook(buf);dups+=dup;
       for(const date of Object.keys(out).sort()){
         const body={date,rows:out[date],file:f.name,uploadedAt:new Date().toISOString(),by:st.me?st.me.id:null,byName:st.me?st.me.name:''};
         if(st.days[date]||seen.has(date))replaced.add(date);else fresh++;
@@ -543,11 +664,12 @@ async function handle(files){
       }
       if(bad)say(bad+'개 행은 날짜를 읽지 못해 건너뛰었어요.',true);
     }
+    if(!seen.size)return;
     for(const d of seen)rows+=st.days[d].rows.length;
     try{await pushDays([...seen])}catch(err){say('저장 실패: '+fbErr(err),true);return}
     st.key=keyOf(last,st.gran);
     const rp=[...replaced].sort().map(d=>label(d,'day'));
-    say(`저장 완료 · ${seen.size}일치 ${rows}행 (새 날짜 ${fresh}일${rp.length?` · 중복 날짜 ${rp.length}일은 기존 데이터를 지우고 새 파일로 교체: ${rp.join(', ')}`:''}${dups?` · 파일 안 중복 행 ${dups}개 제거`:''})`);
+    say(`${menuMsg.length?menuMsg.join(' / ')+' / 만족도 ':''}저장 완료 · ${seen.size}일치 ${rows}행 (새 날짜 ${fresh}일${rp.length?` · 중복 날짜 ${rp.length}일은 기존 데이터를 지우고 새 파일로 교체: ${rp.join(', ')}`:''}${dups?` · 파일 안 중복 행 ${dups}개 제거`:''})`);
     render();
   }catch(e){say('업로드 실패: '+(e.message||e),true)}
 }
@@ -583,7 +705,7 @@ function render(){
     <div class="card kpi"><div class="muted">평가된 메뉴</div><div class="v">${rated.length}</div><div class="d">전체 ${cur.length}개 중</div></div>
     <div class="card kpi${lows.length?' alert':''}"><div class="muted">저평점 메뉴 (≤ ${LIMIT})</div><div class="v">${lows.length}</div><div class="d">${lows.length?'아래 목록 확인':'없음'}</div></div>`;
   // 코너별
-  const corners=[...new Set(cur.filter(r=>r.G+r.N+r.B>0).map(r=>r.corner))].sort();
+  const corners=[...new Set(cur.filter(r=>r.G+r.N+r.B>0).map(r=>r.corner))].sort(cCmp);
   const meals=st.m?[st.m]:MEALS;
   const cell=rs=>{const x=agg(rs).avg;return `<td class="n${x!=null&&r2(x)<=LIMIT?' low':''}">${show(x)}</td>`};
   $('ctab').innerHTML=corners.length?`<table class="stack"><thead><tr><th>코너</th>${meals.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">전체</th><th class="n">응답</th></tr></thead><tbody>${corners.map(c=>{const rs=cur.filter(r=>r.corner===c);return `<tr><td>${esc(c)}</td>${meals.map(m=>cell(rs.filter(r=>r.meal===m))).join('')}${cell(rs)}<td class="n">${agg(rs).n}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">이 기간에 평가된 코너가 없어요.</p>';
@@ -606,6 +728,8 @@ function render(){
   st.series=sk.map(k=>({k,...agg(fr.filter(r=>keyOf(r.date,st.sg)===k))})).filter(s=>s.avg!=null);
   $('tsub').textContent=st.gran==='year'?`${st.key||''}년 월별 추이 · ${st.series.length}개월 · 점을 누르면 그 달로 이동`:`${{day:'일별',week:'주별',month:'월별'}[st.gran]} · 최근 ${Math.min(st.series.length,{day:30,week:16,month:12}[st.gran])}개`;
   draw();drawCal();
+  if(!$('npage').hidden)renderMenuPage();
+  if(!$('home').hidden)renderHome();
 }
 
 // ---------- 끼니·코너·메뉴별 ----------
@@ -624,7 +748,7 @@ function renderBreak(cur){
     return `<div class="brow"><div class="nm">${esc(name)}${a.n<5?' <span class="few" title="응답이 5건 미만이라 점수가 크게 흔들릴 수 있어요">응답 적음</span>':''}${sub?`<div class="sb">${sub}</div>`:''}</div><div class="btrk"><i class="${lo?'lo':''}" style="width:${w.toFixed(1)}%"></i>${A!=null?`<b style="left:calc(${((A-1)/2*100).toFixed(1)}% - 1px)" title="선택 기간 평균 ${A.toFixed(2)}"></b>`:''}</div><div class="av${lo?' low':''}">${show(a.avg)}</div><div class="cnt">${a.n.toLocaleString()}명</div>${gnb(rs)}</div>`};
   const hdr=`<div class="brow bhdr"><div>${{meal:'끼니',corner:'코너',menu:'메뉴'}[v]}</div><div>평균 점수</div><div>평균</div><div>응답</div><div>만족·보통·불만</div></div>`;
   const served=rs=>{const d=new Set(rs.map(r=>r.date+r.meal)).size;return multi&&d>1?d+'회 제공':''};
-  const menuRows=(rs,subFn,sortFn)=>{const g=[...grpBy(rs,r=>[r.meal,r.corner,r.menu].join('\u241F')).values()];g.sort(sortFn||((x,y)=>mo(x[0].meal)-mo(y[0].meal)||cCmp(x[0].corner,y[0].corner)||x[0].menu.localeCompare(y[0].menu)));return g.map(x=>row(x[0].menu||'(메뉴 없음)',subFn(x),x)).join('')};
+  const menuRows=(rs,subFn,sortFn)=>{const g=[...grpBy(rs,r=>[r.meal,r.corner,r.menu].join('\u241F')).values()];g.sort(sortFn||((x,y)=>mo(x[0].meal)-mo(y[0].meal)||cCmp(x[0].corner,y[0].corner)||x[0].menu.localeCompare(y[0].menu)));return g.map(x=>row(x[0].menu||'(메뉴 없음)',subFn(x)+(x.length===1?compHtml(menuFor(x[0])):''),x)).join('')};
   const join=a=>a.filter(Boolean).map(esc).join(' · ');
   let h='',note='';
   if(!cur.some(r=>r.G+r.N+r.B>0)){$('btab').innerHTML='<p class="muted">이 기간에 평가된 메뉴가 없어요.</p>';$('bnote').textContent='';return}
@@ -636,6 +760,63 @@ function renderBreak(cur){
   }
   $('bnote').innerHTML=note;$('btab').innerHTML=hdr+h;
 }
+
+// ---------- 메뉴 검색 ----------
+function menuEntries(){
+  const out=[],used=new Set();
+  for(const r of allRows()){if(r.G+r.N+r.B===0&&!r.menu)continue;const it=menuFor(r);if(it)used.add(it);out.push({date:r.date,meal:r.meal,corner:r.corner,main:it?it.main:r.menu,sat:r.menu,sides:it?it.sides:[],prot:it?it.prot:'',r})}
+  for(const [d,x] of Object.entries(st.menus||{}))for(const it of x.items||[])if(!used.has(it))out.push({date:d,meal:it.meal,corner:it.corner,main:it.main,sat:'',sides:it.sides,prot:it.prot,r:null});
+  return out;
+}
+function renderMenuSearch(){
+  const raw=$('mq').value.trim(),q=nm_(raw),nMenu=Object.keys(st.menus||{}).length;
+  $('mnote').textContent=nMenu?`주간 메뉴표 ${nMenu}일치가 저장돼 있어요. 메인과 사이드 반찬 모두에서 찾아요.`:'주간 메뉴표를 올리면 사이드 반찬 구성까지 함께 보여요. 지금은 만족도 파일의 메인 메뉴에서만 찾아요.';
+  if(!q){$('mout').innerHTML='';return}
+  const mo=m=>{const i=MEALS.indexOf(m);return i<0?9:i};
+  const hits=menuEntries().map(e=>({...e,where:nm_(e.main).includes(q)||nm_(e.sat).includes(q)?'main':e.sides.some(s=>nm_(s).includes(q))?'side':''})).filter(e=>e.where)
+    .sort((a,b)=>b.date.localeCompare(a.date)||mo(a.meal)-mo(b.meal)||cCmp(a.corner,b.corner));
+  if(!hits.length){$('mout').innerHTML=`<p class="muted">「${esc(raw)}」이(가) 들어간 메뉴를 찾지 못했어요.</p>`;return}
+  const mk=t=>{t=String(t||'');const L=t.toLowerCase(),r=raw.toLowerCase(),i=L.indexOf(r);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+r.length))+'</mark>'+esc(t.slice(i+r.length))};
+  const mains=hits.filter(h=>h.where==='main'),rated=mains.filter(h=>h.r&&h.r.G+h.r.N+h.r.B>0),a=agg(rated.map(h=>h.r));
+  const sides=hits.length-mains.length;
+  let sum=`<b>「${esc(raw)}」</b> 메인으로 <b>${mains.length}번</b> 나왔어요.`;
+  if(rated.length)sum+=` 만족도가 있는 ${rated.length}번의 평균은 <b class="${r2(a.avg)<=LIMIT?'low':''}">${a.avg.toFixed(2)}점</b>(응답 ${a.n.toLocaleString()}명)이에요.`;
+  if(sides)sum+=` 사이드 반찬으로는 ${sides}번 나왔어요.`;
+  const rowH=(h,i)=>{const x=h.r?agg([h.r]):{n:0,avg:null},lo=x.avg!=null&&r2(x.avg)<=LIMIT;
+    return `<tr${i>=30&&!st.msAll?' hidden':''}><td>${label(h.date,'day')}<div class="ms2">${esc(h.meal)}</div></td><td>${esc(h.corner)}${h.where==='side'?'<span class="tg">사이드</span>':''}</td><td class="mc"><span class="mm">${mk(h.main)}</span>${h.prot?` <span class="tg">${esc(h.prot)}</span>`:''}${h.sat&&nm_(h.sat)!==nm_(h.main)?`<div class="ms2">만족도 파일: ${mk(h.sat)}</div>`:''}${h.sides.length?`<div class="ms2">${h.sides.map(mk).join(' · ')}</div>`:'<div class="ms2">반찬 구성 정보 없음</div>'}</td><td class="n${lo?' low':''}">${x.avg==null?'<span class="muted">—</span>':x.avg.toFixed(2)}</td><td class="n">${x.n?x.n+'명':''}<div class="ms2">${h.r&&x.n?h.r.G+'/'+h.r.N+'/'+h.r.B:''}</div></td></tr>`};
+  $('mout').innerHTML=`<p class="msum">${sum}</p><div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>코너</th><th>메뉴 구성</th><th class="n">만족도</th><th class="n">응답 (G/N/B)</th></tr></thead><tbody>${hits.map(rowH).join('')}</tbody></table></div>${hits.length>30?`<div style="text-align:center;margin-top:10px"><button class="btn sm" type="button" id="msMore">${st.msAll?'접기 ▲':`나머지 ${hits.length-30}개 더 보기 ▼`}</button></div>`:''}`;
+}
+function renderMenuPage(){
+  $('nUpBox').hidden=!st.canWrite;
+  renderMenuSearch();
+  const ws=[...new Set(Object.keys(st.menus||{}).map(monday))].sort();
+  if(!ws.includes(st.nWeek))st.nWeek=ws.at(-1)||null;
+  const wi=ws.indexOf(st.nWeek);$('nPrev').disabled=wi<=0;$('nNext').disabled=wi<0||wi>=ws.length-1;
+  $('nWl').innerHTML=ws.slice(Math.max(0,wi-3),wi+4).map(w=>`<button class="btn sm" type="button" data-w="${w}" aria-pressed="${w===st.nWeek}">${label(w,'week',true)}</button>`).join('');
+  if(!st.nWeek){$('nWsub').textContent='';$('nTab').innerHTML='<p class="muted">아직 올린 메뉴표가 없어요. 위의 「메뉴표 업로드」로 올려 주세요.</p>';return}
+  $('nWsub').textContent=label(st.nWeek,'week');
+  const ds=Object.keys(st.menus).filter(d=>monday(d)===st.nWeek).sort(),sat=new Map();
+  for(const d of ds)for(const r of(st.days[d]||{}).rows||[]){const it=menuFor({...r,date:d});if(it&&r.G+r.N+r.B>0){const x=sat.get(it)||[];x.push(r);sat.set(it,x)}}
+  const mo=m=>{const i=MEALS.indexOf(m);return i<0?9:i};
+  const meals=[...new Set(ds.flatMap(d=>st.menus[d].items.map(x=>x.meal)))].sort((a,b)=>mo(a)-mo(b));
+  let body='';
+  for(const m of meals){
+    const cs=[...new Set(ds.flatMap(d=>st.menus[d].items.filter(x=>x.meal===m).map(x=>x.corner)))],fo=new Map();ds.forEach(d=>st.menus[d].items.forEach((x,i)=>{if(!fo.has(x.corner))fo.set(x.corner,i)}));cs.sort((a,b)=>cInfo(a).o-cInfo(b).o||(cInfo(a).o<999?0:fo.get(a)-fo.get(b)));
+    cs.forEach((c,ci)=>{
+      body+=`<tr>${ci?'':`<th class="ml" rowspan="${cs.length}">${esc(m)}</th>`}<th class="cr">${esc(c)}</th>${ds.map(d=>{const it=st.menus[d].items.find(x=>x.meal===m&&x.corner===c);if(!it)return '<td class="muted">—</td>';
+        const rs=sat.get(it),a=rs?agg(rs):null,lo=a&&r2(a.avg)<=LIMIT;
+        return `<td><div class="mm">${esc(it.main)}</div>${it.sides.length?`<div class="sd">${it.sides.map(esc).join(' · ')}</div>`:''}<div class="ft">${a?`<span class="sc${lo?' low':''}">${a.avg.toFixed(2)}점</span><span>응답 ${a.n}</span>`:''}${it.prot?`<span class="pt">${esc(it.prot)}</span>`:''}${it.prep?`<span>준비 ${it.prep}</span>`:''}${it.actual?`<span>실제 ${it.actual}</span>`:''}</div></td>`}).join('')}</tr>`});
+  }
+  $('nTab').innerHTML=`<table class="wkt"><thead><tr><th></th><th>코너</th>${ds.map(d=>`<th>${label(d,'day')}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+}
+$('nPrev').onclick=()=>{const ws=[...new Set(Object.keys(st.menus||{}).map(monday))].sort(),i=ws.indexOf(st.nWeek);if(i>0){st.nWeek=ws[i-1];renderMenuPage()}};
+$('nNext').onclick=()=>{const ws=[...new Set(Object.keys(st.menus||{}).map(monday))].sort(),i=ws.indexOf(st.nWeek);if(i>=0&&i<ws.length-1){st.nWeek=ws[i+1];renderMenuPage()}};
+$('nWl').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(b){st.nWeek=b.dataset.w;renderMenuPage()}});
+$('nPick').onclick=()=>$('nFile').click();
+$('nFile').onchange=async e=>{const fs_=[...e.target.files];e.target.value='';st.sayTo='nMsg';try{await handle(fs_)}finally{st.sayTo=null}};
+$('mqForm').addEventListener('submit',e=>{e.preventDefault();st.msAll=false;renderMenuSearch()});
+$('mq').addEventListener('input',()=>{if(!$('mq').value.trim())renderMenuSearch()});
+$('mout').addEventListener('click',e=>{if(e.target.id==='msMore'){st.msAll=!st.msAll;renderMenuSearch()}});
 
 // 펼친 끼니는 다시 그려도 펼친 채로 둬요 (처음에는 모두 접힘)
 $('btab').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||d.dataset.m==null)return;st.bOpen=st.bOpen||new Set();d.open?st.bOpen.add(d.dataset.m):st.bOpen.delete(d.dataset.m)},true);
@@ -801,7 +982,7 @@ function fbErr(e){
 function amsg(t,kind){const m=$('amsgA');m.textContent=t||'';m.className='amsg'+(kind?' '+kind:'')}
 const AUTH_VIEWS={login:'fAuth',join:'fAuth',verify:'fVerify',profile:'fProfile',wait:'fWait',reset:'fReset'};
 function showAuth(view){
-  if(!$('app').hidden)window.scrollTo(0,0);document.title='푸드코트 만족도 관리';
+  if(!$('app').hidden)window.scrollTo(0,0);document.title='푸드코트 운영 관리';
   $('app').hidden=true;$('auth').hidden=false;$('fSetup').hidden=true;
   for(const id of new Set(Object.values(AUTH_VIEWS)))$(id).hidden=id!==AUTH_VIEWS[view];
   if(view==='login'||view==='join'){$('fLoginBox').hidden=view!=='login';$('fJoinBox').hidden=view!=='join'}
@@ -821,7 +1002,7 @@ function enterApp(){
   $('meName').textContent=st.me.name+'님';
   const r=$('meRole');r.textContent=ROLES[st.me.role];r.className='role '+st.me.role;
   st.canWrite=can('upload');$('drop').hidden=!st.canWrite;
-  $('goMembers').hidden=!can('manage');$('goVoc').hidden=false;
+  $('goMembers').hidden=!can('manage');$('goVoc').hidden=false;$('goMenu').hidden=false;$('goSat').hidden=false;
   if(!users.some(u=>u.id===st.me.id))users=[st.me];
   renderMembers();showView();
   if(resetPw){const o=resetPw;resetPw=null;setTimeout(()=>{$('goAcct').click();$('cpOld').value=o;acMsg('cpMsg','메일로 비밀번호를 새로 정하셨네요. 원하시면 여기서 4~16자 비밀번호로 다시 바꿀 수 있어요. 그대로 쓰려면 닫기를 누르세요.','ok');$('cpNew').focus()},300)}
@@ -830,7 +1011,7 @@ function enterApp(){
 // ---------- 실시간 구독 ----------
 const subs={};
 function unsub(k){if(subs[k]){subs[k]();delete subs[k]}}
-function stopAll(){st.own=null;if(typeof renderXfer==='function')renderXfer();const dl=document.getElementById('acct');if(dl&&dl.open)dl.close();for(const k of Object.keys(subs))unsub(k);users=[];st.secrets={};st.days={};if(typeof vStop==='function')vStop()}
+function stopAll(){st.own=null;if(typeof renderXfer==='function')renderXfer();const dl=document.getElementById('acct');if(dl&&dl.open)dl.close();for(const k of Object.keys(subs))unsub(k);users=[];st.secrets={};st.days={};st.menus={};st.monthIds=new Set();if(typeof vStop==='function')vStop()}
 function startOwner(){
   if(subs.owner)return;
   subs.owner=fs.collection('meta').doc('owner').onSnapshot(d=>{
@@ -845,7 +1026,8 @@ function startData(){
   if(subs.months)return;
   subs.months=fs.collection('months').onSnapshot(q=>{
     const next={};q.forEach(d=>{const v=d.data()||{};for(const [k,x] of Object.entries(v.days||{}))if(x&&Array.isArray(x.rows))next[k]=x});
-    st.days=next;if(!$('app').hidden){render();if(!$('vpage').hidden)renderVocList()}
+    const mn={},ids=new Set();q.forEach(d=>{ids.add(d.id);const v=d.data()||{};for(const [k,x] of Object.entries(v.menus||{}))if(x&&Array.isArray(x.items))mn[k]=x});
+    st.days=next;st.menus=mn;st.monthIds=ids;if(!$('app').hidden){render();if(!$('vpage').hidden)renderVocList()}
   },e=>say('데이터를 불러오지 못했어요: '+fbErr(e),true));
 }
 // 소유자: 예전 방식 회원의 이름을 logins에 기록해서 같은 이름으로 새로 가입하지 못하게 해요
@@ -1042,12 +1224,26 @@ $('wRetry').onclick=()=>{const fu=auth.currentUser;if(!fu)return;reRequest=true;
 for(const id of ['wBack','vfBack','pfBack'])$(id).onclick=()=>{draft=null;amsg('');auth&&auth.signOut()};
 
 function showView(){
-  const h=location.hash,m=h==='#members'&&can('manage'),ok=!!st.me&&st.me.status==='approved',v=h==='#voc'&&ok,sv=h==='#search'&&ok;
-  $('dash').hidden=m||v||sv;$('mpage').hidden=!m;$('vpage').hidden=!v;$('spage').hidden=!sv;
-  $('goMembers').classList.toggle('pri',m);$('goVoc').classList.toggle('pri',v);
-  document.title='푸드코트 만족도 · '+(m?'회원 관리':sv?'지난 의견 검색':v?'고객의 소리':(st.me?ROLES[st.me.role]:''));
+  const h=location.hash,m=h==='#members'&&can('manage'),ok=!!st.me&&st.me.status==='approved',v=h==='#voc'&&ok,sv=h==='#search'&&ok,nv=h==='#menu'&&ok,dv=h==='#sat'&&ok,hm=!(m||v||sv||nv||dv);
+  $('home').hidden=!hm;$('range').hidden=!dv;$('goSat').classList.toggle('pri',dv);
+  $('dash').hidden=!dv;$('mpage').hidden=!m;$('vpage').hidden=!v;$('spage').hidden=!sv;$('npage').hidden=!nv;
+  $('goMembers').classList.toggle('pri',m);$('goVoc').classList.toggle('pri',v);$('goMenu').classList.toggle('pri',nv);
+  document.title='푸드코트 운영 관리'+(m?' · 회원 관리':nv?' · 메뉴 관리':sv?' · 지난 의견 검색':v?' · 고객의 소리':dv?' · 만족도':'');
   if(m)renderMembers();else{render();if(v)openVoc();if(sv)openSearch()}
 }
+const go=h=>{location.hash=h;window.scrollTo(0,0)};
+$('goMenu').onclick=()=>go(location.hash==='#menu'?'':'menu');
+$('goSat').onclick=()=>go(location.hash==='#sat'?'':'sat');
+$('goHome').onclick=()=>go('');
+$('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+function renderHome(){
+  const ds=Object.keys(st.days).sort(),last=ds.at(-1);
+  if(last){const a=agg(filt((st.days[last].rows||[]).map(r=>({...r,date:last})))).avg;$('hSat').innerHTML=`최근 ${label(last,'day')} 평균 <span class="${a!=null&&r2(a)<=LIMIT?'low':''}">${show(a)}점</span>`}else $('hSat').textContent='아직 데이터가 없어요';
+  const ms=Object.keys(st.menus||{}).sort();
+  $('hMenu').textContent=ms.length?`메뉴표 ${label(monday(ms.at(-1)),'week',true)} 주까지 저장됨`:'아직 올린 메뉴표가 없어요';
+  $('hVoc').textContent='';
+}
+$('nBack').onclick=()=>{location.hash='';window.scrollTo(0,0)};
 $('goVoc').onclick=()=>{location.hash=location.hash==='#voc'?'':'voc';window.scrollTo(0,0)};
 $('lowXls').onclick=()=>{
   const rows=st.lowRows||[];if(!rows.length)return;
